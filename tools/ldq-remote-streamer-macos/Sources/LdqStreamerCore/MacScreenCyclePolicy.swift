@@ -23,9 +23,9 @@ public enum MacScreenCyclePolicy {
         return Array(repeating: -1, count: index)
     }
 
-    // Ordinary sessions adjust the selected physical desktop. Only extended/headless
-    // sessions need a virtual display; the legacy privacy wire bit must not change this.
+    // A dedicated workspace can match arbitrary client aspect ratios. Login/locked
+    // capture is deferred by SessionRunner before this policy is evaluated.
     public static func wantsVirtualCapture(useVirtual: Bool, privacy: Bool, extend: Bool, hasPhysical: Bool) -> Bool {
-        extend || !hasPhysical
+        true
     }
 }

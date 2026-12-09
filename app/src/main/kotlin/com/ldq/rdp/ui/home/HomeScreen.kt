@@ -69,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -163,7 +164,9 @@ fun HomeScreen(modifier: Modifier = Modifier) {
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
   val repository = remember { ProfileRepository(context) }
-  val nativeResolution = remember(context) { DeviceDisplayResolver.detectLandscapeResolution(context) }
+  val configuration = LocalConfiguration.current
+  val nativeResolution = remember(context, configuration.screenWidthDp, configuration.screenHeightDp,
+    configuration.densityDpi) { DeviceDisplayResolver.detectLandscapeResolution(context) }
   val resolutionPresets = remember(nativeResolution) {
     DeviceDisplayResolver.buildResolutionPresets(nativeResolution.first, nativeResolution.second)
   }

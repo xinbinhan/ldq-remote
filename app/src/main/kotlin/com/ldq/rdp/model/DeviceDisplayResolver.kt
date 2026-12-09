@@ -93,6 +93,21 @@ object DeviceDisplayResolver {
     return safeW to safeH
   }
 
+  /** Keep the live viewer's aspect ratio, with the chosen preset acting as a pixel budget. */
+  fun fitStreamToViewport(requestedWidth: Int, requestedHeight: Int, viewportWidth: Int, viewportHeight: Int): Pair<Int, Int> {
+    val vw = viewportWidth.coerceAtLeast(1).toDouble()
+    val vh = viewportHeight.coerceAtLeast(1).toDouble()
+    val portrait = vh > vw
+    val maxW = if (portrait) MAX_STREAM_HEIGHT else MAX_STREAM_WIDTH
+    val maxH = if (portrait) MAX_STREAM_WIDTH else MAX_STREAM_HEIGHT
+    val minW = if (portrait) MIN_STREAM_HEIGHT else MIN_STREAM_WIDTH
+    val minH = if (portrait) MIN_STREAM_WIDTH else MIN_STREAM_HEIGHT
+    val budget = if (requestedWidth > 0 && requestedHeight > 0) requestedWidth.toDouble() * requestedHeight else vw * vh
+    val cap = minOf(1.0, kotlin.math.sqrt(budget / (vw * vh)), maxW / vw, maxH / vh)
+    val scale = maxOf(cap, minW / vw, minH / vh)
+    return normalizeStreamDimensions((vw * scale).toInt(), (vh * scale).toInt())
+  }
+
   fun buildResolutionPresets(
     context: Context,
     portrait: Boolean = false,

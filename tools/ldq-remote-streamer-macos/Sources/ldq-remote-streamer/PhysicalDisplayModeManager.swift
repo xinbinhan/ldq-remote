@@ -37,7 +37,7 @@ final class PhysicalDisplayModeManager {
 
     private func beginPrivacyTransition(_ curtain: PrivacyCurtainController?) throws {
         guard let curtain else { return }
-        guard curtain.refreshPhysicalAndVerifyCoverage() else { throw error("实体屏隐私遮罩未就绪，取消分辨率调整") }
+        guard curtain.waitForPhysicalCoverage() else { throw error("实体屏隐私遮罩未就绪，取消分辨率调整") }
         guard fadeToken == nil else { return }
         var token: CGDisplayFadeReservationToken = 0
         guard CGAcquireDisplayFadeReservation(15, &token) == .success else {

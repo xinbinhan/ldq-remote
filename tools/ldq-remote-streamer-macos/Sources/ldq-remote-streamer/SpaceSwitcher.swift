@@ -61,8 +61,10 @@ final class SpaceSwitcher {
                 return
             }
             fputs("[spaces] display=\(geometry.displayID) current=\(initial.current) ordered=\(initial.ids) source=HIDSystemState\n", stderr)
+            let displays = CGDisplayVendorNumber(geometry.displayID) == DisplayTopologyPolicy.virtualVendorID
+                ? [geometry.displayID] : MacVirtualDisplayManager.activePhysicalDisplayIDs()
             let decision = MacScreenCyclePolicy.next(
-                displayIDs: MacVirtualDisplayManager.activePhysicalDisplayIDs(),
+                displayIDs: displays,
                 currentDisplay: geometry.displayID, mainDisplay: CGMainDisplayID(),
                 spaceIDs: initial.ids, currentSpace: initial.current)
             switch decision {

@@ -313,6 +313,15 @@ class RemoteSessionActivity : ComponentActivity() {
   private var debugNetemReceiver: BroadcastReceiver? = null
   private val renderedTransitionSnapshotIdState = mutableLongStateOf(0L)
   private val mainHandler = Handler(Looper.getMainLooper())
+  private var viewerViewportWidth = 0
+  private var viewerViewportHeight = 0
+  private val applyViewportRunnable = Runnable {
+    if (::session.isInitialized && ::profile.isInitialized && profile.isMacOsHost && !extendUiState.value.enabled) {
+      val current = engine.sessionState.value as? RdpSessionState.Connected
+      val (w, h) = viewerStreamDimensions(profile)
+      if (current != null && (current.width != w || current.height != h)) sendDirectStreamSettings(profile)
+    }
+  }
   private val bridgeDismissRunnable = Runnable {
     RemoteSessionCoordinator.dismissFullscreenTransitionBridge()
   }
@@ -593,6 +602,12 @@ class RemoteSessionActivity : ComponentActivity() {
 
         RemoteSessionScreen(
           profile = currentProfile,
+          onViewerViewportChanged = { w, h ->
+            viewerViewportWidth = w
+            viewerViewportHeight = h
+            mainHandler.removeCallbacks(applyViewportRunnable)
+            mainHandler.postDelayed(applyViewportRunnable, 250L)
+          },
           remoteWidth = remoteDesktopSize.first,
           remoteHeight = remoteDesktopSize.second,
           sessionState = sessionState,
@@ -1126,6 +1141,7 @@ class RemoteSessionActivity : ComponentActivity() {
   }
 
   override fun onDestroy() {
+    mainHandler.removeCallbacks(applyViewportRunnable)
     pendingBridgeDismiss = false
     mainHandler.removeCallbacks(bridgeDismissRunnable)
     RemoteSessionCoordinator.dismissFullscreenTransitionBridge()
@@ -1404,18 +1420,7 @@ class RemoteSessionActivity : ComponentActivity() {
       }
       if (updated.sessionProtocol == SessionProtocol.DIRECT_STREAM) {
         if (streamParamsChanged) {
-          engine.updateDirectStreamConfig(
-            width = updated.width,
-            height = updated.height,
-            fps = updated.streamFps,
-            bitrateMbps = updated.targetBitrateMbps,
-            useVirtualDisplay = updated.useVirtualDisplay,
-            privacyScreen = updated.privacyScreen,
-            redirectAudio = updated.redirectAudio,
-            lockOnDisconnect = updated.lockOnDisconnect,
-            streamScalePercent = updated.streamScalePercent,
-            blockHostInput = updated.blockHostInput,
-          )
+          sendDirectStreamSettings(updated)
         }
       } else {
         val resolutionChanged = updated.width != prevProfile.width || updated.height != prevProfile.height
@@ -1427,6 +1432,20 @@ class RemoteSessionActivity : ComponentActivity() {
         }
       }
     }
+  }
+
+  private fun viewerStreamDimensions(p: ConnectionProfile): Pair<Int, Int> =
+    if (p.isMacOsHost && viewerViewportWidth > 0 && viewerViewportHeight > 0 && !extendUiState.value.enabled) {
+      DeviceDisplayResolver.fitStreamToViewport(p.width, p.height, viewerViewportWidth, viewerViewportHeight)
+    } else p.width to p.height
+
+  private fun sendDirectStreamSettings(p: ConnectionProfile) {
+    val (w, h) = viewerStreamDimensions(p)
+    engine.updateDirectStreamConfig(width = w, height = h, fps = p.streamFps,
+      bitrateMbps = p.targetBitrateMbps, useVirtualDisplay = p.useVirtualDisplay,
+      privacyScreen = p.privacyScreen, redirectAudio = p.redirectAudio,
+      lockOnDisconnect = p.lockOnDisconnect, streamScalePercent = p.streamScalePercent,
+      blockHostInput = p.blockHostInput)
   }
 
   private fun applyExtendWindowConfiguration(orientation: String, adaptiveCutout: Boolean) {
@@ -1543,6 +1562,7 @@ private enum class ControlPanelPage(val title: String) {
 @Composable
 private fun RemoteSessionScreen(
   profile: ConnectionProfile,
+  onViewerViewportChanged: (Int, Int) -> Unit,
   remoteWidth: Int,
   remoteHeight: Int,
   sessionState: RdpSessionState,
@@ -2022,6 +2042,13 @@ private fun RemoteSessionScreen(
 
       val cwPx = with(imeDensity) { maxWidth.toPx() }
       val chPx = with(imeDensity) { maxHeight.toPx() }
+      LaunchedEffect(cwPx.roundToInt(), chPx.roundToInt(), isConnected, profile.hostOs,
+        profile.width, profile.height, isFloatingMode, imeVisible, extendState.enabled) {
+        if (isConnected && profile.isMacOsHost && profile.sessionProtocol == SessionProtocol.DIRECT_STREAM
+          && !isFloatingMode && !imeVisible && !extendState.enabled) {
+          onViewerViewportChanged(cwPx.roundToInt(), chPx.roundToInt())
+        }
+      }
       val topSafePx = with(imeDensity) { 12.dp.toPx() }
       val clearancePx = with(imeDensity) { 64.dp.toPx() }
       val desktopRect = ImeViewportPanCalculator.computeDesktopViewportRect(
@@ -2905,7 +2932,7 @@ private fun RemoteSessionScreen(
 
                   ControlPanelPage.DISPLAY -> {
                     if (profile.isMacOsHost && pendingProtocol == SessionProtocol.DIRECT_STREAM) {
-                      PanelActionChip(label = "切换实体显示器", enabled = !viewOnly && !extendState.enabled,
+                      PanelActionChip(label = "切换桌面 / 全屏应用", enabled = !viewOnly && !extendState.enabled,
                         onClick = onSwitchRemoteDisplay, modifier = Modifier.fillMaxWidth())
                     }
                     Surface(
@@ -2917,7 +2944,7 @@ private fun RemoteSessionScreen(
                       Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
                         val connectedRes = (sessionState as? RdpSessionState.Connected)?.takeIf { liveResolutionMismatch }
                         PanelNavRow(
-                          title = "分辨率",
+                          title = if (profile.isMacOsHost) "串流清晰度" else "分辨率",
                           value = if (connectedRes != null) {
                             "${pendingWidth}×$pendingHeight (当前 ${connectedRes.width}×${connectedRes.height})"
                           } else {
@@ -2959,7 +2986,7 @@ private fun RemoteSessionScreen(
                           },
                         )
                         if (profile.isMacOsHost) {
-                          Text("调整当前实体屏桌面，文字和窗口整体重排；切走或断开后恢复。仅支持系统提供的模式。",
+                          Text("虚拟桌面跟随当前窗口比例整体排版，清晰度档位控制像素总量。原全屏应用请退出后在此桌面重新全屏。",
                             style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         }
                         if (expandScalePicker) {

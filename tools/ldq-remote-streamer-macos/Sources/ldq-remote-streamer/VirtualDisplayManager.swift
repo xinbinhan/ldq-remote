@@ -275,12 +275,29 @@ final class PrivacyCurtainController {
                 return physical.allSatisfy { id in rectangles.contains { $0.contains(CGDisplayBounds(id)) } }
             }
             if covered() { return true }
-            rebuildCurtainsOnMain()
+            let physicalFrames = NSScreen.screens.filter { screen in
+                guard let n = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return false }
+                return CGDisplayVendorNumber(n.uint32Value) != DisplayTopologyPolicy.virtualVendorID
+            }.map { $0.frame }
+            // Do not replace newly ordered windows on every poll: that can continually
+            // reset WindowServer visibility while the first privacy frame is committing.
+            if curtainWindows.count != physicalFrames.count
+                || !physicalFrames.allSatisfy({ frame in curtainWindows.contains { $0.frame == frame } }) {
+                rebuildCurtainsOnMain()
+            }
             for window in curtainWindows { window.displayIfNeeded() }
             CATransaction.flush()
             return covered()
         }
         return Thread.isMainThread ? work() : DispatchQueue.main.sync(execute: work)
+    }
+
+    func waitForPhysicalCoverage() -> Bool {
+        for _ in 0..<40 {
+            if refreshPhysicalAndVerifyCoverage() { return true }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        return false
     }
 
     func close() {
@@ -369,6 +386,7 @@ final class PrivacyCurtainController {
 
 /// Manages CGVirtualDisplay lifecycle, topology origins, privacy curtain, and cleanup on macOS.
 final class MacVirtualDisplayManager {
+    var sessionEmergencyHandler: (() -> Void)?
     private let lock = NSLock()
     private var bridge: LdqMacVirtualDisplayBridge?
     private var savedPhysicalOrigins: [LdqMacDisplayOriginEntry] = []
@@ -700,6 +718,7 @@ final class MacVirtualDisplayManager {
                 fputs("[vdd] ⚠️ Ctrl+Option+Cmd+Esc triggered: releasing local input block & privacy curtain\n", stdout)
                 fflush(stdout)
                 self?.curtain.update(enabled: false, virtualDisplayID: 0)
+                self?.sessionEmergencyHandler?()
             }
         )
 
@@ -739,6 +758,7 @@ final class MacVirtualDisplayManager {
             confineToVirtualBoundsPts: effPrivacy ? bounds : nil,
             onEmergencyPanic: { [weak self] in
                 self?.curtain.update(enabled: false, virtualDisplayID: 0)
+                self?.sessionEmergencyHandler?()
             }
         )
     }
@@ -757,7 +777,9 @@ final class MacVirtualDisplayManager {
         var entries: [LdqMacDisplayOriginEntry] = [
             LdqMacDisplayOriginEntry(displayID: did, x: 0, y: 0),
         ]
-        var nextX = Int32(logicalWidth)
+        // Stable physical origins avoid moving privacy windows whenever the client
+        // rotates or changes virtual desktop size.
+        var nextX = Int32(max(8192, logicalWidth))
         for pid in physicalIDs {
             let pb = CGDisplayBounds(pid)
             entries.append(LdqMacDisplayOriginEntry(displayID: pid, x: nextX, y: 0))

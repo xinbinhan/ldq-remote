@@ -229,6 +229,11 @@ final class StreamServerRuntime {
         let caretProbe = CaretProbeSession()
         defer { caretProbe.stop() }
         let state = ActiveSessionContext(cfg: initialCfg)
+        state.vddManager.sessionEmergencyHandler = { [weak state] in
+            state?.physicalCurtain.close()
+            state?.vddManager.inputGuard.stop()
+            state?.requestStop()
+        }
         let spaceSwitcher = SpaceSwitcher(input: input) { target in
             state.lock.lock()
             if !state.cfg.extendDisplay && !state.stopSession {
@@ -279,9 +284,10 @@ final class StreamServerRuntime {
                 let wantVirtual = !deferVirtualForLock && MacScreenCyclePolicy.wantsVirtualCapture(
                     useVirtual: curCfg.useVirtualDisplay, privacy: curCfg.privacyScreen,
                     extend: curCfg.extendDisplay, hasPhysical: !physDisplays.isEmpty)
-                let physicalPrivacy = curCfg.privacyScreen && !wantVirtual && !lockedOrPreLogin && self.sessionMode != .loginWindow
+                let physicalPrivacy = curCfg.privacyScreen && !curCfg.extendDisplay && !physDisplays.isEmpty
+                    && !lockedOrPreLogin && self.sessionMode != .loginWindow
                 if physicalPrivacy { state.physicalCurtain.updatePhysical(enabled: true) }
-                if wantVirtual || !physicalPrivacy { state.physicalCurtain.updatePhysical(enabled: false) }
+                if !physicalPrivacy { state.physicalCurtain.updatePhysical(enabled: false) }
 
                 var targetDisplayID: CGDirectDisplayID?
                 var exactStreamW: Int?
@@ -301,19 +307,17 @@ final class StreamServerRuntime {
                         extendPlacement: curCfg.extendPlacement,
                         privacyScreen: false,
                         headlessFallback: headlessFallback,
-                        blockHostInput: false
+                        blockHostInput: physicalPrivacy || curCfg.blockHostInput
                     ) {
                         targetDisplayID = activated.displayID
                         exactStreamW = activated.spec.streamWidth
                         exactStreamH = activated.spec.streamHeight
                         expectedLogicalW = activated.spec.logicalWidth
                         expectedLogicalH = activated.spec.logicalHeight
-                    } else if curCfg.extendDisplay || physDisplays.isEmpty {
+                    } else {
                         fputs("[session] failed to activate macOS virtual display\n", stderr)
                         fflush(stderr)
                         return false
-                    } else {
-                        state.vddManager.deactivate()
                     }
                 } else {
                     // With physical privacy active, an inactive VDD must not stop the shared
@@ -418,6 +422,10 @@ final class StreamServerRuntime {
 
                 if physicalPrivacy {
                     state.physicalCurtain.updatePhysical(enabled: true)
+                    guard state.physicalCurtain.waitForPhysicalCoverage() else {
+                        throw NSError(domain: "BBPrivacyCapture", code: 4,
+                            userInfo: [NSLocalizedDescriptionKey: "隐私遮罩未就绪，未开始传输桌面"])
+                    }
                     let bounds = targetDisplayID.map { CGDisplayBounds($0) }
                     state.vddManager.inputGuard.configure(
                         blockLocalInput: true, confineToVirtualBoundsPts: bounds,
@@ -496,7 +504,9 @@ final class StreamServerRuntime {
                         geometry: geom,
                         fps: curCfg.fps,
                         captureAudio: curCfg.redirectAudio && self.sessionMode != .loginWindow,
-                        excludeOwnWindows: physicalPrivacy,
+                        // Virtual capture never includes the physical curtain screens;
+                        // only physical capture needs application-exclusion discovery.
+                        excludeOwnWindows: physicalPrivacy && !wantVirtual,
                         onVideoFrame: { pb, pts in
                             state.lock.lock()
                             let needIDR = state.forceIDR
@@ -531,7 +541,7 @@ final class StreamServerRuntime {
                         return false
                     }
                     try cap.start()
-                    if wantVirtual {
+                    if wantVirtual && !physicalPrivacy {
                         state.vddManager.updateInputAndPrivacyGuards(
                             blockHostInput: curCfg.blockHostInput,
                             extendDisplay: curCfg.extendDisplay,
@@ -639,6 +649,7 @@ final class StreamServerRuntime {
                 state.lock.lock()
                 let geom = state.activeGeometry
                 let curCap = state.capturer
+                let isExtendedSession = state.cfg.extendDisplay
                 state.lock.unlock()
 
                 switch msgType {
@@ -722,7 +733,6 @@ final class StreamServerRuntime {
                             if self.sessionMode != .loginWindow {
                                 state.lock.lock()
                                 let needsPhysical = geom == nil
-                                    || (geom.map { CGDisplayVendorNumber($0.displayID) == DisplayTopologyPolicy.virtualVendorID } ?? false)
                                 if !state.cfg.extendDisplay && needsPhysical {
                                     state.cfg.useVirtualDisplay = state.cfg.privacyScreen
                                     state.switchSpaceAfterCapture = true
@@ -733,6 +743,11 @@ final class StreamServerRuntime {
                                 if canSwitchNow, let geom { spaceSwitcher.next(geometry: geom) }
                             }
                         } else if act == SpecialAction.nextPhysicalDisplay {
+                            if let geom, CGDisplayVendorNumber(geom.displayID) == DisplayTopologyPolicy.virtualVendorID,
+                               !isExtendedSession {
+                                spaceSwitcher.next(geometry: geom)
+                                continue
+                            }
                             state.lock.lock()
                             if !state.cfg.extendDisplay && self.sessionMode != .loginWindow {
                                 state.cfg.useVirtualDisplay = state.cfg.privacyScreen

@@ -17,6 +17,18 @@ class DeviceDisplayResolverTest {
   }
 
   @Test
+  fun `adaptive stream follows fold rotation and viewport without stretching or exceeding quality budget`() {
+    assertEquals(2480 to 2200, DeviceDisplayResolver.fitStreamToViewport(2480, 2200, 2480, 2200))
+    assertEquals(2200 to 2480, DeviceDisplayResolver.fitStreamToViewport(2480, 2200, 2200, 2480))
+    assertEquals(2520 to 1080, DeviceDisplayResolver.fitStreamToViewport(2480, 2200, 2520, 1080))
+    val low = DeviceDisplayResolver.fitStreamToViewport(1280, 720, 2480, 2200)
+    assertTrue(low.first.toLong() * low.second <= 1280L * 720)
+    assertEquals(2480.0 / 2200, low.first.toDouble() / low.second, 0.003)
+    assertEquals(0, low.first % 2)
+    assertEquals(0, low.second % 2)
+  }
+
+  @Test
   fun `normalizes portrait phone and tablet dimensions to landscape even pixels`() {
     assertEquals(3088 to 1440, DeviceDisplayResolver.normalizeLandscapeNativeSize(1440, 3088))
     assertEquals(2800 to 1752, DeviceDisplayResolver.normalizeLandscapeNativeSize(1752, 2800))
