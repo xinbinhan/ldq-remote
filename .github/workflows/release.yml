@@ -2,6 +2,8 @@ name: Release Build & Publish
 
 on:
   push:
+    branches:
+      - 'codex/fix-first-service-start'
     tags:
       - 'v[0-9]*.[0-9]*.[0-9]*'
       - 'windows-v[0-9]*.[0-9]*.[0-9]*'
@@ -84,6 +86,8 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          COMMIT_SHA: ${{ github.sha }}
           INPUT_TARGET: ${{ inputs.target }}
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_PRERELEASE: ${{ inputs.prerelease }}
@@ -111,10 +115,14 @@ jobs:
           }
 
           TARGET="${INPUT_TARGET:-auto}"
-          if [[ "$EVENT_NAME" == "push" ]]; then
+          if [[ "$EVENT_NAME" == "push" && "$REF_TYPE" == "tag" ]]; then
             RAW_TAG="$REF_NAME"
             PUBLISH="true"
             TARGET="auto"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            TARGET="desktop"
+            RAW_TAG="v$(read_ver_for_component windows)-service-fix.${COMMIT_SHA:0:7}"
+            PUBLISH="false"
           else
             RAW_TAG="${INPUT_TAG:-}"
             PUBLISH=$([[ "$INPUT_PUBLISH_RELEASE" == "true" ]] && echo "true" || echo "false")
