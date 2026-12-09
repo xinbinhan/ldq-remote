@@ -216,6 +216,7 @@ function renderStatusOverview(snap) {
 
   const startBtn = document.getElementById("svcStartBtn");
   const stopBtn = document.getElementById("svcStopBtn");
+  startBtn.textContent = snap.serviceInstalled ? "启动服务" : "安装并启动服务";
   startBtn.disabled = running || !snap.tunnelExeFound;
   startBtn.classList.toggle("hidden", running);
   stopBtn.disabled = !snap.serviceInstalled || !running;
@@ -1478,6 +1479,11 @@ function wireEvents() {
 
   document.getElementById("svcStartBtn").onclick = async (e) => {
     const btn = e.currentTarget;
+    if (!currentSnapshot) return;
+    if (!currentSnapshot.serviceInstalled) {
+      await applySettings(btn);
+      return;
+    }
     try {
       btn.disabled = true;
       const snap = await appApi().ControlService("start");

@@ -261,30 +261,30 @@ func runServiceCmd(args []string) {
 		runServiceInstall(args[1:])
 	case "uninstall", "remove":
 		if err := tunnel.UninstallService(); err != nil {
-			log.Fatalf("卸载 Windows 服务失败: %v", err)
+			log.Fatalf("卸载后台服务失败: %v", err)
 		}
-		fmt.Printf("已停止并卸载 Windows 服务 %s\n", tunnel.ServiceName)
+		fmt.Printf("已停止并卸载后台服务 %s\n", tunnel.ServiceName)
 	case "start":
 		info, err := tunnel.StartInstalledService()
 		if err != nil {
-			log.Fatalf("启动 Windows 服务失败: %v", err)
+			log.Fatalf("启动后台服务失败: %v", err)
 		}
 		printServiceStatus(info)
 	case "stop":
 		if err := tunnel.StopInstalledService(); err != nil {
-			log.Fatalf("停止 Windows 服务失败: %v", err)
+			log.Fatalf("停止后台服务失败: %v", err)
 		}
-		fmt.Printf("已停止 Windows 服务 %s\n", tunnel.ServiceName)
+		fmt.Printf("已停止后台服务 %s\n", tunnel.ServiceName)
 	case "restart":
 		info, err := tunnel.RestartInstalledService()
 		if err != nil {
-			log.Fatalf("重启 Windows 服务失败: %v", err)
+			log.Fatalf("重启后台服务失败: %v", err)
 		}
 		printServiceStatus(info)
 	case "status":
 		info, err := tunnel.QueryServiceStatus()
 		if err != nil {
-			log.Fatalf("查询 Windows 服务状态失败: %v", err)
+			log.Fatalf("查询后台服务状态失败: %v", err)
 		}
 		printServiceStatus(info)
 	case "logs":
@@ -302,7 +302,7 @@ func runServiceCmd(args []string) {
 		}
 	case "run":
 		if err := tunnel.RunService(args[1:]); err != nil {
-			log.Fatalf("运行 Windows 服务失败: %v", err)
+			log.Fatalf("运行后台服务失败: %v", err)
 		}
 	case "apply-file":
 		runServiceApplyFile(args[1:])

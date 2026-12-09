@@ -1305,11 +1305,18 @@ func (a *App) upgradeOrRepairDarwinSystemDaemon() (DashboardSnapshot, error) {
 
 func (a *App) runTunnelServiceVerb(verb string) error {
 	if verb == "start" || verb == "restart" {
+		info, err := tunnel.QueryServiceStatus()
+		if err != nil {
+			return fmt.Errorf("查询后台服务状态失败: %w", err)
+		}
+		if !info.Installed {
+			return errors.New("尚未安装后台服务，请打开主界面设置房间密钥，点击「安装并启动服务」或「保存并应用到服务」完成首次配置")
+		}
 		if stdruntime.GOOS == "darwin" && QueryMacPermissions().SystemDaemonNeedsRepair {
 			_, err := a.upgradeOrRepairDarwinSystemDaemon()
 			return err
 		}
-		if info, qErr := tunnel.QueryServiceStatus(); qErr == nil && info.Installed && serviceBinaryNeedsRepair(info.BinaryPath) {
+		if serviceBinaryNeedsRepair(info.BinaryPath) {
 			if repairedCfg, ok := buildRepairServiceConfig(info); ok {
 				return a.runServiceInstallWithCfg(repairedCfg)
 			}

@@ -11,13 +11,14 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: '发布端范围（auto=按Tag前缀识别 / all / windows / darwin / android / relay）'
+        description: '发布端范围（desktop=Windows+macOS / auto=按Tag前缀识别 / all / windows / darwin / android / relay）'
         required: false
         default: 'auto'
         type: choice
         options:
           - auto
           - all
+          - desktop
           - windows
           - darwin
           - android
@@ -270,7 +271,7 @@ jobs:
   windows-build:
     name: Windows ${{ matrix.arch }} (${{ needs.prepare.outputs.tag }})
     needs: prepare
-    if: needs.prepare.outputs.component == 'all' || needs.prepare.outputs.component == 'windows'
+    if: needs.prepare.outputs.component == 'all' || needs.prepare.outputs.component == 'desktop' || needs.prepare.outputs.component == 'windows'
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -346,6 +347,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          node --test tools/ldq-remote/frontend/service_start_test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($mod in @("tools/ldq-remote-service", "tools/ldq-remote", "tools/p2p-probe")) {
             Write-Host "==> go test ($mod)"
             Push-Location $mod
@@ -386,7 +389,7 @@ jobs:
   darwin-build:
     name: macOS ${{ matrix.arch }} (${{ needs.prepare.outputs.tag }})
     needs: prepare
-    if: needs.prepare.outputs.component == 'all' || needs.prepare.outputs.component == 'darwin'
+    if: needs.prepare.outputs.component == 'all' || needs.prepare.outputs.component == 'desktop' || needs.prepare.outputs.component == 'darwin'
     runs-on: macos-15
     strategy:
       fail-fast: false
@@ -409,6 +412,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          node --test tools/ldq-remote/frontend/service_start_test.mjs
           (cd tools/ldq-remote-streamer-macos && swift test)
           (cd tools/ldq-remote-service && go test -count=1 ./...)
           (cd tools/ldq-remote && CGO_ENABLED=1 go test -count=1 ./...)
