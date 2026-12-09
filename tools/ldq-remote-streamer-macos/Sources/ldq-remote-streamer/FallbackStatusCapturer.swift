@@ -3,6 +3,7 @@ import CoreGraphics
 import CoreMedia
 import CoreVideo
 import Foundation
+import LdqStreamerCore
 
 /// Synthetic canvas capturer used when LoginWindow TCC gates block ScreenCaptureKit
 /// before a user session starts, keeping the tunnel alive for remote auto-unlock/login.
@@ -21,13 +22,17 @@ final class FallbackStatusCapturer: VideoCaptureSource {
     init(
         titleText: String = "macOS 正在等待登录",
         subtitleText: String = "当前处于开机未登录界面（系统安全限制登录前录屏）。\n若控制端已开启「自动解锁 Mac」并填写密码，将自动完成登录并切入桌面。",
+        requestedWidth: Int = 1280,
+        requestedHeight: Int = 720,
         onVideoFrame: @escaping (_ pixelBuffer: CVPixelBuffer, _ pts: CMTime) -> Void
     ) {
         self.titleText = titleText
         self.subtitleText = subtitleText
         self.onVideoFrame = onVideoFrame
-        let w = 1280
-        let h = 720
+        let size = VirtualDisplayMath.normalizeTargetDimensions(requestedW: requestedWidth,
+            requestedH: requestedHeight, extendDisplay: false, fallbackW: 1280, fallbackH: 720)
+        let w = size.width
+        let h = size.height
         let bounds = CGDisplayBounds(CGMainDisplayID())
         let resolvedBounds = bounds.isEmpty ? CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)) : bounds
         self.geometry = DisplayGeometryInfo(
@@ -160,12 +165,17 @@ final class FallbackStatusCapturer: VideoCaptureSource {
         ctx.setFillColor(red: 0.08, green: 0.10, blue: 0.14, alpha: 1.0)
         ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
 
+        let uiScale = max(0.55, min(3.0, min(CGFloat(width) / 1280, CGFloat(height) / 720)))
+        ctx.scaleBy(x: uiScale, y: uiScale)
+        let layoutW = CGFloat(width) / uiScale
+        let layoutH = CGFloat(height) / uiScale
+
         // Center card
-        let cardW: CGFloat = 740
+        let cardW: CGFloat = min(740, layoutW - 48)
         let cardH: CGFloat = 230
         let cardRect = CGRect(
-            x: (CGFloat(width) - cardW) / 2.0,
-            y: (CGFloat(height) - cardH) / 2.0,
+            x: (layoutW - cardW) / 2.0,
+            y: (layoutH - cardH) / 2.0,
             width: cardW,
             height: cardH
         )

@@ -606,6 +606,7 @@ class RemoteSessionActivity : ComponentActivity() {
           onViewerViewportChanged = { w, h ->
             viewerViewportWidth = w
             viewerViewportHeight = h
+            engine.setViewerViewport(w, h)
             mainHandler.removeCallbacks(applyViewportRunnable)
             mainHandler.postDelayed(applyViewportRunnable, 250L)
           },
@@ -2051,7 +2052,7 @@ private fun RemoteSessionScreen(
       val chPx = with(imeDensity) { maxHeight.toPx() }
       LaunchedEffect(cwPx.roundToInt(), chPx.roundToInt(), isConnected, profile.hostOs,
         profile.width, profile.height, isFloatingMode, imeVisible, extendState.enabled) {
-        if (isConnected && profile.isMacOsHost && profile.sessionProtocol == SessionProtocol.DIRECT_STREAM
+        if (profile.isMacOsHost && profile.sessionProtocol == SessionProtocol.DIRECT_STREAM
           && !isFloatingMode && !imeVisible && !extendState.enabled) {
           onViewerViewportChanged(cwPx.roundToInt(), chPx.roundToInt())
         }

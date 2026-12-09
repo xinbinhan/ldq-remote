@@ -44,6 +44,8 @@ private final class ActiveSessionContext {
     var firstSpaceAfterCapture = false
     var startedLockedOrPreLogin = false
     var startedWithFallbackCanvas = false
+    var automaticUnlockPending = false
+    var automaticUnlockFailed = false
     var lastCursorRefHeightPx: UInt16 = 0
     var lastHostScalePercent: UInt16 = 0
     let vddManager = MacVirtualDisplayManager()
@@ -224,11 +226,24 @@ final class StreamServerRuntime {
         let audioMuteGuard = HostAudioMuteGuard()
         defer { audioMuteGuard.restoreAll() }
         let unlockManager = UnlockManager()
+        defer { unlockManager.cancel() }
         let clipboard = ClipboardSync()
         let cursor = CursorTracker()
         let caretProbe = CaretProbeSession()
         defer { caretProbe.stop() }
         let state = ActiveSessionContext(cfg: initialCfg)
+        state.automaticUnlockPending = pendingUnlockPw != nil
+        let unlockFinished: (Bool) -> Void = { [weak state] success in
+            guard let state else { return }
+            state.lock.lock()
+            defer { state.lock.unlock() }
+            guard !state.stopSession else { return }
+            state.automaticUnlockPending = false
+            state.automaticUnlockFailed = !success
+            if state.startedWithFallbackCanvas && state.startedLockedOrPreLogin {
+                state.configDirty = true
+            }
+        }
         state.vddManager.sessionEmergencyHandler = { [weak state] in
             state?.physicalCurtain.close()
             state?.vddManager.inputGuard.stop()
@@ -258,6 +273,8 @@ final class StreamServerRuntime {
 
         func startMedia(_ curCfg: StreamSessionConfig) -> Bool {
             state.lock.lock()
+            let automaticUnlockPending = state.automaticUnlockPending
+            let automaticUnlockFailed = state.automaticUnlockFailed
             let advanceDisplay = state.switchPhysicalDisplayRequested
             let previousDisplayID = advanceDisplay ? state.activeGeometry?.displayID : state.selectedPhysicalDisplayID
             state.switchPhysicalDisplayRequested = false
@@ -352,11 +369,14 @@ final class StreamServerRuntime {
                     fputs("[session] ⚠️ \(reason); starting login wait canvas stream so auto-unlock stays reachable\n", stderr)
                     fflush(stderr)
                     do {
-                        let title = self.sessionMode == .loginWindow
-                            ? "macOS 处于开机未登录界面"
-                            : "macOS 锁屏等待中"
+                        let title = automaticUnlockPending ? "正在安全解锁 Mac"
+                            : (automaticUnlockFailed ? "请手动解锁 Mac" : "macOS 正在等待登录")
+                        let subtitle = automaticUnlockPending
+                            ? "正在输入已保存的凭据，完成后自动进入适配当前屏幕的桌面。\n如自动解锁未成功，将恢复锁屏画面供手动操作。"
+                            : "若当前可显示系统锁屏，请手动输入密码。\n系统限制登录前录屏时，可检查自动解锁密码后重新连接。"
                         var vidEncRef: VideoEncoder?
-                        let fallbackCap = FallbackStatusCapturer(titleText: title) { pb, pts in
+                        let fallbackCap = FallbackStatusCapturer(titleText: title, subtitleText: subtitle,
+                            requestedWidth: curCfg.requestedWidth, requestedHeight: curCfg.requestedHeight) { pb, pts in
                             state.lock.lock()
                             let needIDR = state.forceIDR
                             if state.forceIDR { state.forceIDR = false }
@@ -418,6 +438,10 @@ final class StreamServerRuntime {
                         fflush(stderr)
                         return false
                     }
+                }
+
+                if lockedOrPreLogin && automaticUnlockPending {
+                    return startFallbackCanvas("auto-unlock transition")
                 }
 
                 if physicalPrivacy {
@@ -615,13 +639,15 @@ final class StreamServerRuntime {
 
         if let unlockPw = pendingUnlockPw {
             pendingUnlockPw = nil
-            unlockManager.dispatchOnce(
+            let accepted = unlockManager.dispatchOnce(
                 passwordData: unlockPw,
                 sessionMode: sessionMode,
                 loginUser: loginUser,
                 input: input,
-                initialDelayMs: 120
+                initialDelayMs: 120,
+                onFinished: unlockFinished
             )
+            if !accepted { unlockFinished(false) }
         }
 
         let recvThread = Thread { [weak self] in
@@ -650,7 +676,12 @@ final class StreamServerRuntime {
                 let geom = state.activeGeometry
                 let curCap = state.capturer
                 let isExtendedSession = state.cfg.extendDisplay
+                let automaticTransition = state.automaticUnlockPending && state.startedWithFallbackCanvas
                 state.lock.unlock()
+
+                if automaticTransition && [MsgType.keyEvent.rawValue, MsgType.mouseMove.rawValue,
+                    MsgType.mouseButton.rawValue, MsgType.mouseScroll.rawValue, MsgType.touchInput.rawValue,
+                    MsgType.textInput.rawValue].contains(msgType) { continue }
 
                 switch msgType {
                 case MsgType.hello.rawValue, MsgType.setVideoConfig.rawValue:
@@ -780,13 +811,24 @@ final class StreamServerRuntime {
 
                 case MsgType.unlockSession.rawValue:
                     if !body.isEmpty {
-                        unlockManager.dispatchOnce(
+                        state.lock.lock()
+                        let alreadyPending = state.automaticUnlockPending
+                        if !alreadyPending {
+                            state.automaticUnlockPending = true
+                            state.automaticUnlockFailed = false
+                            if state.startedLockedOrPreLogin { state.configDirty = true }
+                        }
+                        state.lock.unlock()
+                        if alreadyPending { continue }
+                        let accepted = unlockManager.dispatchOnce(
                             passwordData: body,
                             sessionMode: self.sessionMode,
                             loginUser: self.loginUser,
                             input: input,
-                            initialDelayMs: 60
+                            initialDelayMs: 60,
+                            onFinished: unlockFinished
                         )
+                        if !accepted { unlockFinished(false) }
                     }
 
                 case MsgType.touchInput.rawValue:

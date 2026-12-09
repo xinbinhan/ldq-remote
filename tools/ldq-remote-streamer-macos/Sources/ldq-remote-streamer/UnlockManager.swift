@@ -8,44 +8,54 @@ import LdqStreamerCore
 final class UnlockManager {
     private let lock = NSLock()
     private var dispatched = false
+    private var cancelled = false
 
+    func cancel() { lock.lock(); cancelled = true; lock.unlock() }
+    private var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+
+    @discardableResult
     func dispatchOnce(
         passwordData: Data,
         sessionMode: StreamSessionMode,
         loginUser: String?,
         input: InputInjector,
-        initialDelayMs: UInt32 = 120
-    ) {
+        initialDelayMs: UInt32 = 120,
+        onFinished: ((Bool) -> Void)? = nil
+    ) -> Bool {
         var bytes = [UInt8](passwordData)
         while let last = bytes.last, last == 0 {
             bytes.removeLast()
         }
         guard !bytes.isEmpty, bytes.count <= 512 else {
             Self.wipeBytes(&bytes)
-            return
+            return false
         }
 
         lock.lock()
-        if dispatched {
+        if dispatched || cancelled {
             lock.unlock()
             Self.wipeBytes(&bytes)
-            return
+            return false
         }
         dispatched = true
         lock.unlock()
 
-        let thread = Thread {
+        let thread = Thread { [weak self] in
             defer { Self.wipeBytes(&bytes) }
+            guard let self else { return }
             Self.attemptUnlock(
                 passwordBytes: &bytes,
                 sessionMode: sessionMode,
                 loginUser: loginUser,
                 input: input,
-                initialDelayMs: initialDelayMs
+                initialDelayMs: initialDelayMs,
+                shouldCancel: { self.isCancelled }
             )
+            if !self.isCancelled { onFinished?(!SessionState.current(mode: sessionMode).isLockedOrPreLogin) }
         }
         thread.name = "ldq-mac-auto-unlock"
         thread.start()
+        return true
     }
 
     private static func wipeBytes(_ bytes: inout [UInt8]) {
@@ -60,11 +70,13 @@ final class UnlockManager {
         sessionMode: StreamSessionMode,
         loginUser: String?,
         input: InputInjector,
-        initialDelayMs: UInt32
+        initialDelayMs: UInt32,
+        shouldCancel: () -> Bool
     ) {
         if initialDelayMs > 0 {
             usleep(useconds_t(initialDelayMs) * 1000)
         }
+        guard !shouldCancel() else { return }
 
         let initialSnap = SessionState.current(mode: sessionMode)
         if !initialSnap.isLockedOrPreLogin {
@@ -79,6 +91,7 @@ final class UnlockManager {
         usleep(120_000)
 
         let afterWakeSnap = SessionState.current(mode: sessionMode)
+        guard !shouldCancel() else { return }
         if !afterWakeSnap.isLockedOrPreLogin {
             fputs("[auth] desktop unlocked after display wake, skipping password entry\n", stdout)
             fflush(stdout)
@@ -124,6 +137,7 @@ final class UnlockManager {
         usleep(60_000)
 
         for ch in password {
+            guard !shouldCancel(), SessionState.current(mode: sessionMode).isLockedOrPreLogin else { return }
             if let stroke = MacKeymap.asciiCharToMacKeyStroke(ch) {
                 input.pressAnsiStroke(stroke, holdUs: 14_000)
                 usleep(18_000)
@@ -134,11 +148,13 @@ final class UnlockManager {
         }
 
         usleep(120_000)
+        guard !shouldCancel() else { return }
         input.pressKey(keyCode: 0x24, flags: [], holdUs: 25_000) // Return
         fputs("[auth] submitted macOS unlock credentials (mode=\(sessionMode.rawValue))\n", stdout)
         fflush(stdout)
 
         for step in 1...25 {
+            if shouldCancel() { return }
             usleep(100_000)
             let snap = SessionState.current(mode: sessionMode)
             if !snap.isLockedOrPreLogin {

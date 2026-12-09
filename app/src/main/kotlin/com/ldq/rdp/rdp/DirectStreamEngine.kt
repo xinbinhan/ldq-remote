@@ -94,6 +94,11 @@ class DirectStreamEngine(
 
   @Volatile private var cursorListener: ((CursorVisualState) -> Unit)? = null
   @Volatile private var activeProfile: ConnectionProfile? = null
+  @Volatile private var viewerViewport: Pair<Int, Int>? = null
+
+  fun setViewerViewport(width: Int, height: Int) {
+    if (width > 0 && height > 0) viewerViewport = width to height
+  }
   @Volatile private var activeTunnelHandle: Long = 0L
   @Volatile private var activeTunnelStartResult: TunnelStartResult? = null
   @Volatile private var recoveryStreamRetries: Int = 0
@@ -498,11 +503,19 @@ class DirectStreamEngine(
         acquireLowLatencyWifiLock()
         socket = sock
         outStream = BufferedOutputStream(sock.getOutputStream(), 8192)
-        val (resolvedW, resolvedH) = DeviceDisplayResolver.normalizeStreamDimensions(
-          width = profile.width,
-          height = profile.height,
-          extendDisplay = extendDisplayEnabled,
-        )
+        if (profile.isMacOsHost && !extendDisplayEnabled) {
+          // Give the initial layout a brief chance to report its size before HELLO,
+          // rather than showing the saved 16:9 preset before the first resize message.
+          for (attempt in 0 until 12) {
+            if (viewerViewport != null || gen != ioGeneration.get()) break
+            Thread.sleep(20L)
+          }
+        }
+        if (gen != ioGeneration.get()) { runCatching { sock.close() }; return@execute }
+        val viewport = viewerViewport
+        val (resolvedW, resolvedH) = if (profile.isMacOsHost && !extendDisplayEnabled && viewport != null) {
+          DeviceDisplayResolver.fitStreamToViewport(profile.width, profile.height, viewport.first, viewport.second)
+        } else DeviceDisplayResolver.normalizeStreamDimensions(profile.width, profile.height, extendDisplayEnabled)
         streamWidth = resolvedW
         streamHeight = resolvedH
         needIdrAfterConfig = true
