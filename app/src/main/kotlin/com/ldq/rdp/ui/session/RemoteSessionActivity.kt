@@ -47,7 +47,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +73,6 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -83,7 +81,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,7 +113,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1662,18 +1658,6 @@ private fun RemoteSessionScreen(
   var panelPage by remember { mutableStateOf(ControlPanelPage.HOME) }
   var expandResPicker by remember { mutableStateOf(false) }
   var expandScalePicker by remember { mutableStateOf(false) }
-  var phoneZoomPercent by remember(profile.id) {
-    mutableIntStateOf(panelPrefs.getInt("stream_phone_zoom_${profile.id}", 100).coerceIn(100, 300))
-  }
-  var phonePanX by remember(profile.id) { mutableFloatStateOf(0f) }
-  var phonePanY by remember(profile.id) { mutableFloatStateOf(0f) }
-  val phoneZoomEnabled = profile.sessionProtocol == SessionProtocol.DIRECT_STREAM && !extendState.enabled
-  val setPhoneZoom: (Int) -> Unit = { percent ->
-    phoneZoomPercent = percent
-    phonePanX = 0f
-    phonePanY = 0f
-    panelPrefs.edit().putInt("stream_phone_zoom_${profile.id}", percent).apply()
-  }
   var expandProtocolConfig by remember { mutableStateOf(false) }
   var expandPortForward by remember { mutableStateOf(false) }
   var networkInlineNotice by remember { mutableStateOf<String?>(null) }
@@ -2020,7 +2004,7 @@ private fun RemoteSessionScreen(
     }
 
     BoxWithConstraints(
-      modifier = Modifier.fillMaxSize().clipToBounds(),
+      modifier = Modifier.fillMaxSize(),
       contentAlignment = Alignment.Center,
     ) {
       val containerW = maxWidth.value.coerceAtLeast(1f)
@@ -2031,15 +2015,6 @@ private fun RemoteSessionScreen(
         Modifier.fillMaxWidth().aspectRatio(desktopAspect)
       } else {
         Modifier.fillMaxHeight().aspectRatio(desktopAspect)
-      }
-      val fittedWidth = if (desktopAspect >= viewAspect) containerW else containerH * desktopAspect
-      val fittedHeight = if (desktopAspect >= viewAspect) containerW / desktopAspect else containerH
-      val phoneTransform = with(imeDensity) {
-        StreamViewport.resolve(
-          if (phoneZoomEnabled) phoneZoomPercent else 100,
-          maxWidth.toPx(), maxHeight.toPx(), fittedWidth.dp.toPx(), fittedHeight.dp.toPx(),
-          phonePanX, phonePanY,
-        )
       }
 
       val cwPx = with(imeDensity) { maxWidth.toPx() }
@@ -2241,15 +2216,10 @@ private fun RemoteSessionScreen(
       }
 
       Box(
-        // Measure the actual Android SurfaceView/cursor at the enlarged size. AndroidView's
-        // MotionEvent interop translates coordinates but must not rely on a parent scale matrix.
-        modifier = fittedModifier.wrapContentSize(unbounded = true)
-          .requiredSize((fittedWidth * phoneTransform.scale).dp, (fittedHeight * phoneTransform.scale).dp)
-          .graphicsLayer {
-            val liveBasePan = if (snapBaseOnFirstFrame) desiredRestingPanPx else panAnimatable.value
-            translationX = phoneTransform.x
-            translationY = phoneTransform.y - (liveBasePan * effectiveImeProgress).coerceAtLeast(0f)
-          },
+        modifier = fittedModifier.graphicsLayer {
+          val liveBasePan = if (snapBaseOnFirstFrame) desiredRestingPanPx else panAnimatable.value
+          translationY = -(liveBasePan * effectiveImeProgress).coerceAtLeast(0f)
+        },
       ) {
         key(profile.sessionProtocol, renderSurfaceResetEpoch) {
           AndroidView(
@@ -2299,41 +2269,6 @@ private fun RemoteSessionScreen(
                 alpha = if (activeTransitionSnap != null) transitionCoverAlpha.value else 1f
               },
           )
-        }
-      }
-      if (phoneZoomEnabled && phoneZoomPercent > 100 && !toolbarExpanded && !imeEngaged) {
-        Surface(
-          modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 52.dp),
-          shape = RoundedCornerShape(18.dp),
-          color = SurfaceSubtle.copy(alpha = 0.94f),
-          border = BorderStroke(1.dp, HairlineBorder),
-        ) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-              text = "拖动此处移动画面 · $phoneZoomPercent%",
-              style = MaterialTheme.typography.labelMedium,
-              color = TextPrimary,
-              modifier = Modifier.pointerInput(phoneZoomPercent, cwPx, chPx, fittedWidth, fittedHeight) {
-                detectDragGestures { change, delta ->
-                  change.consume()
-                  val current = StreamViewport.resolve(
-                    phoneZoomPercent, cwPx, chPx,
-                    with(imeDensity) { fittedWidth.dp.toPx() }, with(imeDensity) { fittedHeight.dp.toPx() },
-                    phonePanX, phonePanY,
-                  )
-                  val next = StreamViewport.resolve(
-                    phoneZoomPercent, cwPx, chPx,
-                    with(imeDensity) { fittedWidth.dp.toPx() }, with(imeDensity) { fittedHeight.dp.toPx() },
-                    current.x + delta.x, current.y + delta.y,
-                  )
-                  // Start from the displayed position, not an out-of-bounds stale pan.
-                  phonePanX = next.x
-                  phonePanY = next.y
-                }
-              }.padding(horizontal = 14.dp, vertical = 12.dp),
-            )
-            TextButton(onClick = { setPhoneZoom(100) }) { Text("还原") }
-          }
         }
       }
     }
@@ -2966,29 +2901,6 @@ private fun RemoteSessionScreen(
                   }
 
                   ControlPanelPage.DISPLAY -> {
-                    val desktopScaleAvailable = pendingProtocol != SessionProtocol.DIRECT_STREAM ||
-                      !profile.isMacOsHost || (pendingVirtualDisplay && !pendingPrivacyScreen)
-                    if (phoneZoomEnabled) {
-                      PanelSectionCard(title = "手机画面缩放 · $phoneZoomPercent%") {
-                        FlowRow(
-                          horizontalArrangement = Arrangement.spacedBy(6.dp),
-                          verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                          StreamViewport.presets.forEach { percent ->
-                            MinimalChip(
-                              label = if (percent == 100) "适合屏幕" else "$percent%",
-                              selected = phoneZoomPercent == percent,
-                              onClick = { setPhoneZoom(percent) },
-                            )
-                          }
-                        }
-                        Text(
-                          text = "仅放大手机上的画面；放大后拖动底部移动条查看其他区域，不改变电脑分辨率和文字大小。",
-                          style = MaterialTheme.typography.bodySmall,
-                          color = TextSecondary,
-                        )
-                      }
-                    }
                     if (profile.isMacOsHost && pendingProtocol == SessionProtocol.DIRECT_STREAM) {
                       PanelActionChip(label = "切换实体显示器", enabled = !viewOnly && !extendState.enabled,
                         onClick = onSwitchRemoteDisplay, modifier = Modifier.fillMaxWidth())
@@ -3002,7 +2914,7 @@ private fun RemoteSessionScreen(
                       Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
                         val connectedRes = (sessionState as? RdpSessionState.Connected)?.takeIf { liveResolutionMismatch }
                         PanelNavRow(
-                          title = if (pendingProtocol == SessionProtocol.DIRECT_STREAM) "串流分辨率" else "分辨率",
+                          title = "分辨率",
                           value = if (connectedRes != null) {
                             "${pendingWidth}×$pendingHeight (当前 ${connectedRes.width}×${connectedRes.height})"
                           } else {
@@ -3033,31 +2945,17 @@ private fun RemoteSessionScreen(
                             }
                           }
                         }
-                        if (pendingProtocol == SessionProtocol.DIRECT_STREAM) {
-                          val actual = sessionState as? RdpSessionState.Connected
-                          Text(
-                            text = if (actual != null) {
-                              "当前串流 ${actual.width}×${actual.height}；分辨率影响清晰度，实体屏会保留原始比例并以原生像素为上限。"
-                            } else {
-                              "分辨率影响串流清晰度；画面大小请使用上方手机画面缩放。"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
-                            modifier = Modifier.padding(vertical = 6.dp),
-                          )
-                        }
                         HorizontalDivider(color = HairlineBorder.copy(alpha = 0.65f))
                         PanelNavRow(
-                          title = "远端桌面缩放",
-                          value = if (!desktopScaleAvailable) "Mac 虚拟屏模式下可用"
-                            else if (pendingScalePercent <= 0) "默认 (100%)" else "$pendingScalePercent%",
-                          expanded = expandScalePicker && desktopScaleAvailable,
+                          title = "显示缩放",
+                          value = if (pendingScalePercent <= 0) "默认 (100%)" else "$pendingScalePercent%",
+                          expanded = expandScalePicker,
                           onClick = {
-                            expandScalePicker = desktopScaleAvailable && !expandScalePicker
+                            expandScalePicker = !expandScalePicker
                             if (expandScalePicker) expandResPicker = false
                           },
                         )
-                        if (expandScalePicker && desktopScaleAvailable) {
+                        if (expandScalePicker) {
                           FlowRow(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
