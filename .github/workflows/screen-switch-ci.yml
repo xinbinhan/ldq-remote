@@ -8,7 +8,7 @@ on:
       target:
         type: choice
         default: all
-        options: [all, windows]
+        options: [all, windows, macos26]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   macos:
     if: inputs.target != 'windows'
-    runs-on: macos-15
+    runs-on: ${{ inputs.target == 'macos26' && 'macos-26' || 'macos-15' }}
     steps:
       - uses: actions/checkout@v4
       - name: Test display selection and shared protocol
@@ -36,6 +36,7 @@ jobs:
           done
 
   windows:
+    if: inputs.target != 'macos26'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +54,7 @@ jobs:
           build\test-direct-stream.exe --controls-only
 
   android:
-    if: inputs.target != 'windows'
+    if: inputs.target != 'windows' && inputs.target != 'macos26'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
