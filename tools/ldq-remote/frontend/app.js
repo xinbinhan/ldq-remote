@@ -1184,14 +1184,14 @@ function createRelayPoolManager({ listId, addBtnId, syncBtnId }) {
       if (res.hostSyncPending) {
         setDirty(true);
       }
-      showToast(res.message || "已同步 LDQ 免费 P2P 节点");
+      showToast(res.message || "已同步 公共免费 P2P 节点");
     } catch (err) {
       showToast(`同步失败：${err?.message || err}`, true);
     } finally {
       syncingFreeNodes = false;
       if (syncBtn) {
         syncBtn.disabled = false;
-        syncBtn.textContent = "同步LDQ免费P2P节点";
+        syncBtn.textContent = "同步公共免费P2P节点";
       }
     }
   };

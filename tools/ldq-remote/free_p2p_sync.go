@@ -24,7 +24,7 @@ type FreeP2PNodeSpec struct {
 	Enabled   *bool  `json:"enabled,omitempty"`
 }
 
-// FreeP2PNodesManifest is the remote JSON schema fetched when syncing LDQ free P2P nodes.
+// FreeP2PNodesManifest is the remote JSON schema fetched when syncing public free P2P nodes.
 type FreeP2PNodesManifest struct {
 	SchemaVersion int               `json:"schemaVersion"`
 	UpdatedAt     string            `json:"updatedAt,omitempty"`
@@ -138,7 +138,7 @@ func parseFreeP2PNodesManifest(raw []byte) ([]normalizedFreeP2PNode, string, err
 
 		cleanName := strings.TrimSpace(item.Name)
 		if cleanName == "" {
-			cleanName = "LDQ 免费 P2P 节点"
+			cleanName = "公共免费 P2P 节点"
 		}
 		p2pOnly := item.P2POnly == nil || *item.P2POnly
 		enabled = append(enabled, normalizedFreeP2PNode{
@@ -357,9 +357,9 @@ func formatFreeP2PSyncMessage(stats freeP2PMergeStats, hostSyncPending bool) str
 		parts = append(parts, fmt.Sprintf("移除已下线 %d 个", stats.Removed))
 	}
 
-	base := "LDQ 免费 P2P 节点已是最新配置"
+	base := "公共免费 P2P 节点已是最新配置"
 	if len(parts) > 0 {
-		base = "已同步 LDQ 免费 P2P 节点（" + strings.Join(parts, "，") + "）"
+		base = "已同步 公共免费 P2P 节点（" + strings.Join(parts, "，") + "）"
 	}
 	var extras []string
 	if stats.BoundProfilesCount > 0 && (stats.Updated > 0 || stats.Removed > 0) {

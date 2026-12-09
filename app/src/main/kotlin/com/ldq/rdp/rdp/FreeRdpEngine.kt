@@ -1317,7 +1317,7 @@ class FreeRdpEngine(
       val desktopScale = profile.resolvedRdpScalePercent()
 
       val args = mutableListOf(
-        "LDQ-RDP",
+        "BeyondBridge-RDP",
         "/gdi:sw",
         "/v:${profile.host.trim().removeSurrounding("[", "]")}",
         "/port:${profile.port}",

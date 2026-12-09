@@ -419,7 +419,7 @@ fun SettingsScreen(
                   contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 ) {
                   Text(
-                    text = if (freeP2PSyncing) "同步中..." else "同步 LDQ 免费 P2P 节点",
+                    text = if (freeP2PSyncing) "同步中..." else "同步 公共免费 P2P 节点",
                     style = MaterialTheme.typography.labelMedium,
                     color = TextPrimary,
                     maxLines = 1,
@@ -590,7 +590,7 @@ fun SettingsScreen(
                 border = BorderStroke(1.dp, HairlineBorder),
               ) {
                 Text(
-                  text = "暂未配置全局中转节点，可点击「同步LDQ免费P2P节点」或「+ 添加」新建节点",
+                  text = "暂未配置全局中转节点，可点击「同步公共免费P2P节点」或「+ 添加」新建节点",
                   style = MaterialTheme.typography.bodySmall,
                   color = TextMuted,
                   modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),

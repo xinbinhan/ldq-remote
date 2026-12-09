@@ -20,7 +20,7 @@ func main() {
 
 	switch os.Args[1] {
 	case "version", "-v", "--version", "-version":
-		fmt.Printf("LDQ P2P Probe %s\n", appVersion)
+		fmt.Printf("Beyond Bridge P2P Probe %s\n", appVersion)
 		return
 	case "server":
 		runServerCmd(os.Args[2:])
@@ -137,7 +137,7 @@ func runPeerCmd(args []string) {
 }
 
 func printUsage() {
-	fmt.Println(`LDQ P2P 单端口克制型打洞测试工具
+	fmt.Println(`Beyond Bridge P2P 单端口克制型打洞测试工具
 
 用法:
   1. 公网服务器启动信令端 (需放行 UDP 34780, 34781):

@@ -8,7 +8,7 @@
 
 **P2P 跨平台远程桌面 · 支持串流 / RDP · 支持自建中继**
 
-[![GitHub Release](https://img.shields.io/github/v/release/LDQONJ/ldq-remote?include_prereleases&style=flat-square)](https://github.com/xinbinhan/ldq-remote/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/xinbinhan/ldq-remote?include_prereleases&style=flat-square)](https://github.com/xinbinhan/ldq-remote/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Android%20%7C%20Linux%20Relay-black?style=flat-square)](#-下载与部署)
 
@@ -210,11 +210,11 @@ flowchart LR
 
 ### Star History
 
-<a href="https://www.star-history.com/?repos=ldqonj%2Fldq-remote&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=xinbinhan%2Fldq-remote&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ldqonj/ldq-remote&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ldqonj/ldq-remote&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=ldqonj/ldq-remote&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=xinbinhan/ldq-remote&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=xinbinhan/ldq-remote&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=xinbinhan/ldq-remote&type=date&legend=top-left" />
  </picture>
 </a>
 

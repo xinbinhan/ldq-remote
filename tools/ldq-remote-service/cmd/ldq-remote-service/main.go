@@ -610,7 +610,7 @@ func printServiceStatus(info tunnel.ServiceStatusInfo) {
 }
 
 func printServiceUsage() {
-	fmt.Println(`LDQ Windows 服务管理 (SYSTEM 会话托管，支持开机自启、锁屏界面串流与 UAC 控制)
+	fmt.Println(`BB远控 Windows 服务管理 (SYSTEM 会话托管，支持开机自启、锁屏界面串流与 UAC 控制)
 
 用法 (需以管理员身份运行 PowerShell):
   安装并立即启动服务 (参数与 host 命令完全一致):
@@ -782,7 +782,7 @@ func runClient(ctx context.Context, args []string) {
 }
 
 func printUsage() {
-	fmt.Println(`LDQ REMOTE 中继 QUIC 隧道与远程服务
+	fmt.Println(`Beyond Bridge 中继 QUIC 隧道与远程服务
 
 用法:
   1. 公网服务器启动信令与透明中继 (放行 UDP 34880):

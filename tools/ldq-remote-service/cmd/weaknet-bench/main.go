@@ -684,7 +684,7 @@ func main() {
 	_ = os.WriteFile(filepath.Join(*outDir, "report.json"), jsonBytes, 0644)
 
 	var md strings.Builder
-	md.WriteString("# LDQ 端到端真实编解码弱网压测报告\n\n")
+	md.WriteString("# BB远控端到端真实编解码弱网压测报告\n\n")
 	md.WriteString(fmt.Sprintf("生成时间: `%s` | 编码器: `hevc_nvenc (cbr, bf=0, preset=p4, tune=ull, g=%d)` | 每组时长: `%ds (%d 帧 @ %dfps)`\n\n",
 		time.Now().Format("2006-01-02 15:04:05"), benchGopSize, benchDurationSec, benchDurationSec*benchFPS, benchFPS))
 	md.WriteString("| 场景 | 预设 | 分辨率 | 接收/总帧 | 解码FPS | 间隔 P95 / Max (ms) | 卡顿占比 | E2E P50 / P95 (ms) | Avg SSIM / P5 | Avg PSNR (dB) | 解码错误 | SeqGap / IDR | Avg Cap (Kbps) | Recovery (ms) | 光标过冲 |\n")

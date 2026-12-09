@@ -11,7 +11,7 @@
           "name": "com.ldq.rdp.probe",
           "version": "0.1.0.0"
         },
-        "description": "LDQ P2P Probe",
+        "description": "Beyond Bridge P2P Probe",
         "minimum-os": "win10",
         "execution-level": "as invoker",
         "utf8": true
@@ -28,7 +28,7 @@
         "info": {
           "0409": {
             "CompanyName": "Beyond Bridge",
-            "FileDescription": "LDQ P2P Network Probe",
+            "FileDescription": "Beyond Bridge P2P Network Probe",
             "FileVersion": "0.1.0.0",
             "InternalName": "p2p-probe",
             "OriginalFilename": "p2p-probe.exe",

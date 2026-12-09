@@ -33,9 +33,9 @@ const (
 
 var reservedHostForwardPorts = map[int]string{
 	3389:  "RDP 服务端口",
-	34880: "LDQ 隧道服务端口",
-	34881: "LDQ 局域网发现端口",
-	34890: "LDQ 视频串流端口",
+	34880: "BB远控隧道服务端口",
+	34881: "BB远控局域网发现端口",
+	34890: "BB远控视频串流端口",
 }
 
 // PortForwardRule configures a single TCP port forwarding mapping for a remote session.

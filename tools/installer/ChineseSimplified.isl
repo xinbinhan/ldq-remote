@@ -1,4 +1,4 @@
-﻿; *** LDQ Remote Inno Setup 6 简体中文语言文件 (基于 Inno Setup 6.5+ Default.isl) ***
+﻿; *** Beyond Bridge Inno Setup 6 简体中文语言文件 (基于 Inno Setup 6.5+ Default.isl) ***
 
 [LangOptions]
 LanguageName=简体中文
@@ -122,7 +122,7 @@ DiskSpaceGBLabel=至少需要 [gb] GB 可用磁盘空间。
 DiskSpaceMBLabel=至少需要 [mb] MB 可用磁盘空间。
 CannotInstallToNetworkDrive=无法安装到网络驱动器。
 CannotInstallToUNCPath=无法安装到 UNC 网络共享路径。
-InvalidPath=请输入包含盘符的完整本地路径，例如：%n%nC:\Program Files\LDQ Remote
+InvalidPath=请输入包含盘符的完整本地路径，例如：%n%nC:\Program Files\Beyond Bridge
 InvalidDrive=所选驱动器或路径不存在或不可访问，请重新选择。
 DiskSpaceWarningTitle=磁盘空间不足
 DiskSpaceWarning=安装至少需要 %1 KB 可用空间，但目标驱动器当前仅剩 %2 KB。%n%n确定要继续吗？

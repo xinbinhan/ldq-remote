@@ -112,7 +112,7 @@ fun parseFreeP2PNodesManifest(jsonText: String): FreeP2PNodesManifest {
     if (!seenKeys.add(presetKey) || !seenAddrs.add(addrKey)) continue
     disabledKeys.remove(presetKey)
 
-    val cleanName = obj.freeStr("name").ifBlank { "LDQ 免费 P2P 节点" }
+    val cleanName = obj.freeStr("name").ifBlank { "公共免费 P2P 节点" }
     enabledNodes.add(
       FreeP2PNodeSpec(
         presetKey = presetKey,
@@ -268,9 +268,9 @@ fun mergeFreeP2PNodes(
     if (removed > 0) add("移除已下线 $removed 个")
   }
   val baseMsg = if (ops.isEmpty()) {
-    "LDQ 免费 P2P 节点已是最新配置"
+    "公共免费 P2P 节点已是最新配置"
   } else {
-    "已同步 LDQ 免费 P2P 节点（${ops.joinToString("，")}）"
+    "已同步 公共免费 P2P 节点（${ops.joinToString("，")}）"
   }
   val message = if (boundProfilesCount > 0 && (updated > 0 || removed > 0)) {
     "$baseMsg；已自动同步至 $boundProfilesCount 台已绑定设备"
