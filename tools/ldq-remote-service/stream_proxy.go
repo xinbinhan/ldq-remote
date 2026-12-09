@@ -18,12 +18,12 @@ import (
 )
 
 const (
-	QuicAppErrHostUpdating     quic.ApplicationErrorCode = 0x4C51
-	QuicAppErrSessionTakenOver quic.ApplicationErrorCode = 0x4C52
-	QuicAppErrSessionKicked    quic.ApplicationErrorCode = 0x4C53
-	HostUpdatingReason                                   = "host_updating"
-	SessionEndedReasonTakenOver                          = "taken_over"
-	SessionEndedReasonKicked                             = "kicked"
+	QuicAppErrHostUpdating      quic.ApplicationErrorCode = 0x4C51
+	QuicAppErrSessionTakenOver  quic.ApplicationErrorCode = 0x4C52
+	QuicAppErrSessionKicked     quic.ApplicationErrorCode = 0x4C53
+	HostUpdatingReason                                    = "host_updating"
+	SessionEndedReasonTakenOver                           = "taken_over"
+	SessionEndedReasonKicked                              = "kicked"
 
 	streamTypeTCP             byte = 1
 	streamTypeAuthPing        byte = 2
@@ -68,6 +68,8 @@ const (
 	streamSpecialCtrlAltDel  byte = 0x02
 	streamSpecialDiscLock    byte = 0x03
 	streamSpecialExtendDisc  byte = 0x04
+	streamSpecialNextDisplay byte = 0x05
+	streamSpecialNextSpace   byte = 0x06
 	streamVideoFlagIDR       byte = 0x01
 	dgramKindFramed          byte = 0xD1
 	maxStreamPacketBytes          = 16 * 1024 * 1024
@@ -351,12 +353,12 @@ func proxyStreamHostWithRebind(
 }
 
 type ExtendStreamHooks struct {
-	AuthorizeExtend    func(payload []byte) bool
-	OnVideoConfig      func(payload []byte)
-	OnRegisterControl  func(sendToClient func(msgType byte, payload []byte) error, sendToStreamer func(msgType byte, payload []byte) error, disconnect func())
-	OnSessionClosed    func()
+	AuthorizeExtend     func(payload []byte) bool
+	OnVideoConfig       func(payload []byte)
+	OnRegisterControl   func(sendToClient func(msgType byte, payload []byte) error, sendToStreamer func(msgType byte, payload []byte) error, disconnect func())
+	OnSessionClosed     func()
 	RegisterNotifyEnded func(func(reason, by string))
-	MediaRxCh          <-chan mediaRawPacket
+	MediaRxCh           <-chan mediaRawPacket
 }
 
 func proxyStreamHostWithCallbacks(
@@ -695,6 +697,9 @@ func proxyStreamHostWithExtend(
 				cfgCacheMu.Unlock()
 			}
 			if msgType == streamMsgSpecialAction && len(payload) > 0 {
+				if payload[0] == streamSpecialNextDisplay || payload[0] == streamSpecialNextSpace {
+					log.Printf("[spaces] 主机收到并转发切屏指令 action=%d", payload[0])
+				}
 				if payload[0] == streamSpecialDiscLock || payload[0] == streamSpecialExtendDisc {
 					clientDiscLock.Store(true)
 				}
@@ -996,13 +1001,13 @@ func proxyStreamHostWithExtend(
 	mHostMu.Unlock()
 
 	var (
-		frameSeqOffset   uint32
-		maxAdjFrameSeq   uint32
-		prevRawFrameSeq  uint32
-		hasPrevRawSeq    bool
-		gotVideoFrame    bool
-		rebindCount      int
-		preFrameRebinds  int
+		frameSeqOffset  uint32
+		maxAdjFrameSeq  uint32
+		prevRawFrameSeq uint32
+		hasPrevRawSeq   bool
+		gotVideoFrame   bool
+		rebindCount     int
+		preFrameRebinds int
 	)
 
 	replayCachedConfig := func(dst net.Conn) error {

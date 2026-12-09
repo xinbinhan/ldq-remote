@@ -151,6 +151,12 @@ class DirectStreamEngine(
 
   private val connectExecutor = Executors.newCachedThreadPool()
   private val sendExecutor = Executors.newSingleThreadExecutor()
+  private val macScreenActions = MacScreenActionDispatcher { type, payload ->
+    sendExecutor.execute {
+      Log.i(TAG, "[spaces] sending action=${payload.firstOrNull()} engineHostOs=${activeProfile?.hostOs}")
+      sendPacketSync(type, payload)
+    }
+  }
   private val statsScheduler = Executors.newSingleThreadScheduledExecutor()
   private var statsFuture: ScheduledFuture<*>? = null
 
@@ -1054,22 +1060,17 @@ class DirectStreamEngine(
   }
 
   override fun switchRemoteSpace() {
-    if (activeProfile?.isMacOsHost != true) return
-    sendExecutor.execute {
-      sendPacketSync(DirectStreamProtocol.MSG_SPECIAL_ACTION, byteArrayOf(DirectStreamProtocol.SPECIAL_NEXT_SPACE.toByte()))
-    }
+    macScreenActions.dispatch(activeProfile, extendDisplayEnabled, DirectStreamProtocol.SPECIAL_NEXT_SPACE)
   }
 
   override fun switchRemoteDisplay() {
     val cur = activeProfile ?: return
-    if (!cur.isMacOsHost || extendDisplayEnabled) return
+    if (extendDisplayEnabled) return
     updateStreamConfig(
       width = cur.width, height = cur.height, fps = cur.streamFps,
       bitrateMbps = cur.targetBitrateMbps, useVirtualDisplay = false, privacyScreen = false,
     )
-    sendExecutor.execute {
-      sendPacketSync(DirectStreamProtocol.MSG_SPECIAL_ACTION, byteArrayOf(DirectStreamProtocol.SPECIAL_NEXT_PHYSICAL_DISPLAY.toByte()))
-    }
+    macScreenActions.dispatch(cur, extendDisplayEnabled, DirectStreamProtocol.SPECIAL_NEXT_PHYSICAL_DISPLAY)
   }
 
   override fun setClientAudioMuted(muted: Boolean) {

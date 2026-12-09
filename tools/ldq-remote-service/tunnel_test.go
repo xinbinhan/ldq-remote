@@ -839,14 +839,18 @@ func TestHostSpecialActionForwardsToStreamerWithoutSASEvent(t *testing.T) {
 		t.Fatalf("expected initial MSG_VIDEO_INFO, got mt=%d err=%v", mt, err)
 	}
 
-	_ = writeFramedPacket(c, streamMsgSpecialAction, []byte{streamSpecialCtrlAltDel})
-	select {
-	case act := <-forwardedCh:
-		if act != streamSpecialCtrlAltDel {
-			t.Fatalf("expected action %d, got %d", streamSpecialCtrlAltDel, act)
+	for _, expected := range []byte{streamSpecialCtrlAltDel, streamSpecialNextDisplay, streamSpecialNextSpace} {
+		if err := writeFramedPacket(c, streamMsgSpecialAction, []byte{expected}); err != nil {
+			t.Fatal(err)
 		}
-	case <-time.After(3 * time.Second):
-		t.Fatalf("timed out waiting for forwarded special action")
+		select {
+		case act := <-forwardedCh:
+			if act != expected {
+				t.Fatalf("expected action %d, got %d", expected, act)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatalf("timed out waiting for forwarded special action %d", expected)
+		}
 	}
 }
 
@@ -1597,15 +1601,15 @@ func TestFormatDefaultRoomAndMultiHostAutoIsolation(t *testing.T) {
 	time.Sleep(150 * time.Millisecond)
 
 	sessB, err := StartClient(ctx, ClientConfig{
-		ServerAddr:      srv.Addr().String(),
-		Room:            hostB.cfg.Room,
-		Token:           "tok-b",
-		ServerToken:     "multi-host-srv",
-		Mode:            ModeRelay,
-		DialTimeout:     3 * time.Second,
-		BindIP:          "127.0.0.1",
-		IdentityDir:     t.TempDir(),
-		PeerFingerprint: hostB.Fingerprint(),
+		ServerAddr:       srv.Addr().String(),
+		Room:             hostB.cfg.Room,
+		Token:            "tok-b",
+		ServerToken:      "multi-host-srv",
+		Mode:             ModeRelay,
+		DialTimeout:      3 * time.Second,
+		BindIP:           "127.0.0.1",
+		IdentityDir:      t.TempDir(),
+		PeerFingerprint:  hostB.Fingerprint(),
 		LanDiscoveryPort: -1,
 	})
 	if err != nil {

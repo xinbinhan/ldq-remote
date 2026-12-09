@@ -829,6 +829,7 @@ class RemoteSessionActivity : ComponentActivity() {
             if (!isEffectiveViewOnly() && currentProfile.isMacOsHost && !session.isExtendMode) {
               applyProfileSettings(currentProfile.copy(useVirtualDisplay = false, privacyScreen = false), false)
               engine.switchRemoteSpace()
+              Toast.makeText(this, "正在切换 Mac 桌面 / 全屏应用", Toast.LENGTH_SHORT).show()
             }
           },
           onSwitchRemoteDisplay = {
