@@ -1336,6 +1336,8 @@ void testHudControlPanelSubLabels() {
 
   bool syncedClip = false;
   int appliedBitrate = -1;
+  bool appliedVirtualDisplay = false;
+  bool appliedPrivacy = false;
   bool lastBlockHostInput = false;
   bool interceptToggleCalled = false;
   bool lastInterceptEnabled = true;
@@ -1350,7 +1352,9 @@ void testHudControlPanelSubLabels() {
     lastInterceptEnabled = enabled;
   };
   cb.onResumeTempIntercept = [&]() { resumeTempCalled = true; };
-  cb.onApplyStreamSettings = [&](int, int br, bool, bool, bool, bool, bool, bool blockInput) {
+  cb.onApplyStreamSettings = [&](int, int br, bool, bool vdd, bool privacy, bool, bool, bool blockInput) {
+    appliedVirtualDisplay = vdd;
+    appliedPrivacy = privacy;
     appliedBitrate = br;
     lastBlockHostInput = blockInput;
   };
@@ -1523,6 +1527,7 @@ void testHudControlPanelSubLabels() {
   hud.updateState(cfg, ViewerTelemetry{}, 1920, 1080, true, false, false, false, {}, false);
   assert(hud.clickPanelItemForTest(L"安全与隐私"));
   assert(hud.clickPanelItemForTest(L"隐私屏模式"));
+  assert(appliedVirtualDisplay && appliedPrivacy);
   assert(hud.clickPanelItemForTest(L"‹ 返回"));
   cfg.hostOs = "";
   hud.updateState(cfg, ViewerTelemetry{}, 1920, 1080, true, false, false, false, {}, false);
@@ -2969,6 +2974,11 @@ void runSoftwareRenderBenchmark(bool headless) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc > 1 && std::string(argv[1]) == "--controls-only") {
+    testHudControlPanelSubLabels();
+    std::printf("[test_direct_stream] PASS control panel regression checks\n");
+    return 0;
+  }
   bool headless = false;
   bool runBench = false;
   for (int i = 1; i < argc; ++i) {
