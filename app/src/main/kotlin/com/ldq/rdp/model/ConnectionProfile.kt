@@ -588,6 +588,7 @@ data class ConnectionProfile(
   val streamFps: Int = 60,
   val scalePercent: Int = 100,
   val streamScalePercent: Int = 0, // 0 = keep Windows current/default DPI scaling
+  val clientScalePercent: Int = 0, // Mac viewer only; 0 = fit, never sent as host DPI
   val codecMode: CodecMode = CodecMode.AVC420,
   val targetBitrateMbps: Int = 0, // 0 = auto / unlimited
   val transportMode: TransportMode = TransportMode.P2P_FIRST,
@@ -622,6 +623,14 @@ data class ConnectionProfile(
 
   fun fallbackDisplayName(): String =
     if (isMacOsHost) "Mac 主机" else "Windows 主机"
+
+  fun resolvedDisplayScale(): Int = if (isMacOsHost) {
+    if (clientScalePercent <= 0) 0 else clientScalePercent.coerceIn(100, 300)
+  } else resolvedUnifiedScale()
+
+  fun withDisplayScale(scale: Int): ConnectionProfile = if (isMacOsHost) {
+    copy(clientScalePercent = if (scale <= 0) 0 else scale.coerceIn(100, 300))
+  } else withUnifiedScale(scale)
 
   /**
    * Returns the unified Windows DPI scaling preference across RDP and DirectStream

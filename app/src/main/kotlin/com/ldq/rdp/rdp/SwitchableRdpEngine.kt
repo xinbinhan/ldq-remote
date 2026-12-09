@@ -222,6 +222,8 @@ class SwitchableRdpEngine(
     return freeRdpEngine.updateDisplayLayout(width, height)
   }
 
+  fun updatePeerHostOs(hostOs: String) = directStreamEngine.updatePeerHostOs(hostOs)
+
   fun updateDirectStreamConfig(
     width: Int,
     height: Int,

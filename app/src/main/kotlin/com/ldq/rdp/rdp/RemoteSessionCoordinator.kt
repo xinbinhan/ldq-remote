@@ -376,6 +376,7 @@ object RemoteSessionCoordinator {
               )
               sessionRef.profile = updated
               _activeProfile.value = updated
+              sessionRef.engine.updatePeerHostOs(discoveredHostOs)
             }
           }
           val hasCachedThumb = repository.loadWallpaperBytes(curProfile.id)?.isNotEmpty() == true

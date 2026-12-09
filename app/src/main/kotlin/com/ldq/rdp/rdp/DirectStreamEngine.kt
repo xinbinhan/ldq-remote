@@ -510,18 +510,24 @@ class DirectStreamEngine(
         lastIdrRequestElapsedMs = 0L
         videoInfoReceived = false
 
+        val peerOs = com.ldq.rdp.model.normalizeHostOs(if (activeTunnelHandle > 0L) tunnelManager.getStatus(activeTunnelHandle)?.peerHostOs else null)
+        val wireProfile = (activeProfile ?: profile).let {
+          if (peerOs.isNotBlank()) it.copy(hostOs = peerOs) else it
+        }
+        activeProfile = wireProfile
+        val displaySettings = StreamDisplayPolicy.hostSettings(wireProfile, extendDisplayEnabled)
         val helloPayload = DirectStreamProtocol.encodeVideoConfig(
           width = streamWidth,
           height = streamHeight,
           fps = profile.streamFps.coerceIn(15, 120),
           bitrateMbps = effectiveBitrateMbps(profile.targetBitrateMbps),
           preferHevc = supportsHardwareHevc(),
-          useVirtualDisplay = profile.useVirtualDisplay || extendDisplayEnabled,
+          useVirtualDisplay = displaySettings.useVirtualDisplay,
           privacyScreen = profile.privacyScreen && !extendDisplayEnabled,
           enableCursorCache = true,
           redirectAudio = profile.redirectAudio && !extendDisplayEnabled,
           lockOnDisconnect = profile.lockOnDisconnect && !extendDisplayEnabled,
-          streamScalePercent = profile.streamScalePercent,
+          streamScalePercent = displaySettings.scalePercent,
           extendDisplay = extendDisplayEnabled,
           extendPlacement = extendPlacementCode,
           blockHostInput = profile.blockHostInput && !extendDisplayEnabled,
@@ -749,18 +755,19 @@ class DirectStreamEngine(
     }
     if (socket?.isConnected != true) return
 
+    val displaySettings = StreamDisplayPolicy.hostSettings(nextProfile, extendDisplay)
     val payload = DirectStreamProtocol.encodeVideoConfig(
       width = width,
       height = height,
       fps = fps,
       bitrateMbps = effectiveBitrateMbps(bitrateMbps),
       preferHevc = supportsHardwareHevc(),
-      useVirtualDisplay = useVirtualDisplay || extendDisplay,
+      useVirtualDisplay = displaySettings.useVirtualDisplay,
       privacyScreen = privacyScreen && !extendDisplay,
       enableCursorCache = true,
       redirectAudio = redirectAudio && !extendDisplay,
       lockOnDisconnect = lockOnDisconnect && !extendDisplay,
-      streamScalePercent = streamScalePercent,
+      streamScalePercent = displaySettings.scalePercent,
       extendDisplay = extendDisplay,
       extendPlacement = extendPlacementCode,
       blockHostInput = blockHostInput && !extendDisplay,
@@ -1059,6 +1066,17 @@ class DirectStreamEngine(
     }
   }
 
+  fun updatePeerHostOs(hostOs: String) {
+    val normalized = com.ldq.rdp.model.normalizeHostOs(hostOs)
+    val current = activeProfile ?: return
+    if (normalized.isBlank() || normalized == com.ldq.rdp.model.normalizeHostOs(current.hostOs)) return
+    val updated = current.copy(hostOs = normalized)
+    activeProfile = updated
+    if (updated.isMacOsHost && !extendDisplayEnabled) {
+      updateStreamConfig(updated.width, updated.height, updated.streamFps, updated.targetBitrateMbps)
+    }
+  }
+
   override fun switchRemoteSpace() {
     macScreenActions.dispatch(activeProfile, extendDisplayEnabled, DirectStreamProtocol.SPECIAL_NEXT_SPACE)
   }
@@ -1066,10 +1084,6 @@ class DirectStreamEngine(
   override fun switchRemoteDisplay() {
     val cur = activeProfile ?: return
     if (extendDisplayEnabled) return
-    updateStreamConfig(
-      width = cur.width, height = cur.height, fps = cur.streamFps,
-      bitrateMbps = cur.targetBitrateMbps, useVirtualDisplay = cur.privacyScreen, privacyScreen = cur.privacyScreen,
-    )
     macScreenActions.dispatch(cur, extendDisplayEnabled, DirectStreamProtocol.SPECIAL_NEXT_PHYSICAL_DISPLAY)
   }
 

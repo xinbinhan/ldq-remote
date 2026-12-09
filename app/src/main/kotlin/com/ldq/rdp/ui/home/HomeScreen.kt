@@ -2465,7 +2465,7 @@ private class ProfileEditorFormState(
   var width by mutableIntStateOf(initial.width)
   var height by mutableIntStateOf(initial.height)
   var streamFps by mutableIntStateOf(initial.streamFps)
-  var unifiedScalePercent by mutableIntStateOf(initial.resolvedUnifiedScale())
+  var unifiedScalePercent by mutableIntStateOf(initial.resolvedDisplayScale())
   var codecMode by mutableStateOf(initial.codecMode)
   var targetBitrateMbps by mutableIntStateOf(initial.targetBitrateMbps)
   var usePointerCapture by mutableStateOf(initial.usePointerCapture)
@@ -2565,7 +2565,7 @@ private class ProfileEditorFormState(
       touchInputMode = touchInputMode,
       naturalScroll = naturalScroll,
       mouseSensitivity = mouseSensitivity,
-    ).withUnifiedScale(unifiedScalePercent)
+    ).withDisplayScale(unifiedScalePercent)
     return if (relayPool.isNotEmpty() || selectedPoolIds.isNotEmpty() || !hasLegacyFallbackRelay) {
       bindProfileToRelayPool(baseSaved, selectedPoolIds, relayPool)
     } else {
@@ -2641,7 +2641,9 @@ private fun ProfileSectionEditorFields(
         }
       }
       Text(
-        text = if (form.unifiedScalePercent <= 0) {
+        text = if (form.isMacOsHost) {
+          "客户端显示缩放：${if (form.unifiedScalePercent <= 0) "适合屏幕" else "${form.unifiedScalePercent}%"}"
+        } else if (form.unifiedScalePercent <= 0) {
           if (form.sessionProtocol == SessionProtocol.RDP) {
             "显示缩放：默认 (100%)"
           } else {
@@ -2689,7 +2691,7 @@ private fun ProfileSectionEditorFields(
         onValueChange = { form.targetBitrateMbps = it.roundToInt().coerceIn(1, 100) },
         valueRange = 1f..100f,
       )
-      if (form.sessionProtocol == SessionProtocol.DIRECT_STREAM) {
+      if (form.sessionProtocol == SessionProtocol.DIRECT_STREAM && !form.isMacOsHost) {
         MinimalSwitchRow(
           title = "虚拟屏模式",
           subtitle = if (form.isMacOsHost) {

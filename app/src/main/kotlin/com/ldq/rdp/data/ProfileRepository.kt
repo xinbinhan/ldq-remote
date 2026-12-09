@@ -232,6 +232,9 @@ class ProfileRepository(
               streamScalePercent = obj.optInt("streamScalePercent", 0).let {
                 if (it <= 0) 0 else it.coerceIn(100, 500)
               },
+              clientScalePercent = obj.optInt("clientScalePercent", 0).let {
+                if (it <= 0) 0 else it.coerceIn(100, 300)
+              },
               codecMode = codecMode,
               targetBitrateMbps = obj.optInt("targetBitrateMbps", 0).coerceIn(0, 100),
               transportMode = effectiveTransport,
@@ -325,6 +328,7 @@ class ProfileRepository(
           put("streamFps", profile.streamFps)
           put("scalePercent", profile.scalePercent)
           put("streamScalePercent", profile.streamScalePercent)
+          put("clientScalePercent", profile.clientScalePercent)
           put("codecMode", profile.codecMode.name)
           put("targetBitrateMbps", profile.targetBitrateMbps)
           put("transportMode", profile.transportMode.name)
