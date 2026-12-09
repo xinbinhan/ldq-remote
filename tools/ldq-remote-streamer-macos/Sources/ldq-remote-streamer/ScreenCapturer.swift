@@ -291,6 +291,7 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, VideoCap
 
         lock.lock()
         let isStopped = stopped
+        let isFirstFrame = !isStopped && frameCount == 0
         if !isStopped {
             lastPixelBuffer = pb
             lastPTS = pts
@@ -299,6 +300,10 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, VideoCap
         lock.unlock()
 
         if !isStopped {
+            if isFirstFrame {
+                fputs("[display-config] first-frame actual=\(CVPixelBufferGetWidth(pb))x\(CVPixelBufferGetHeight(pb)) expected=\(geometry.streamWidth)x\(geometry.streamHeight)\n", stdout)
+                fflush(stdout)
+            }
             onVideoFrame(pb, pts)
         }
     }

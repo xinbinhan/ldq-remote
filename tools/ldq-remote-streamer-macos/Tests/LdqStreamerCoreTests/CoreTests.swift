@@ -2,6 +2,35 @@ import XCTest
 @testable import LdqStreamerCore
 
 final class CoreTests: XCTestCase {
+    func testPhysicalResolutionChangesReinitializeAndReportNewStreamPixels() {
+        for flags in [UInt8(0), ConfigFlags.virtualDisplay | ConfigFlags.privacyScreen] {
+            var cfg = StreamSessionConfig()
+            var previousWidth = 0
+            for (width, height) in [(1280, 720), (1920, 1080), (2560, 1440), (1280, 720)] {
+                var payload = Data()
+                writeUInt16BE(UInt16(width), into: &payload)
+                writeUInt16BE(UInt16(height), into: &payload)
+                payload.append(contentsOf: [60, 15, flags])
+                writeUInt16BE(0, into: &payload)
+                payload.append(0)
+                XCTAssertTrue(cfg.applyVideoConfigPayload(payload).reinitVideo)
+                let size = DisplayMath.resolveStreamDimensions(
+                    displayPixelW: 3600, displayPixelH: 2338,
+                    requestedW: cfg.requestedWidth, requestedH: cfg.requestedHeight)
+                XCTAssertNotEqual(size.width, previousWidth)
+                XCTAssertLessThanOrEqual(size.width, width)
+                XCTAssertLessThanOrEqual(size.height, height)
+                let info = StreamProtocol.encodeVideoInfo(
+                    captureW: 3600, captureH: 2338, streamW: UInt16(size.width),
+                    streamH: UInt16(size.height), fps: 60, isHEVC: false)
+                XCTAssertEqual(Int(readUInt16BE(info, offset: 4)), size.width)
+                XCTAssertEqual(Int(readUInt16BE(info, offset: 6)), size.height)
+                XCTAssertFalse(cfg.applyVideoConfigPayload(payload).reinitVideo)
+                previousWidth = size.width
+            }
+        }
+    }
+
     func testPacketEncodingAndBigEndianHelpers() {
         let info = StreamProtocol.encodeVideoInfo(
             captureW: 2560,

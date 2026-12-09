@@ -422,6 +422,8 @@ final class StreamServerRuntime {
                         expectedLogicalW: expectedLogicalW,
                         expectedLogicalH: expectedLogicalH
                     )
+                    fputs("[display-config] applied requested=\(curCfg.requestedWidth)x\(curCfg.requestedHeight) displayID=\(geom.displayID) source=\(geom.pixelWidth)x\(geom.pixelHeight) output=\(geom.streamWidth)x\(geom.streamHeight) virtual=\(wantVirtual) privacy=\(curCfg.privacyScreen)\n", stdout)
+                    fflush(stdout)
 
                     let vidEnc = try VideoEncoder(
                         width: geom.streamWidth,
@@ -608,6 +610,7 @@ final class StreamServerRuntime {
                 case MsgType.hello.rawValue, MsgType.setVideoConfig.rawValue:
                     state.lock.lock()
                     let delta = state.cfg.applyVideoConfigPayload(body)
+                    let requested = state.cfg
                     if delta.reinitVideo || delta.audioChanged {
                         state.configDirty = true
                         state.forceIDR = true
@@ -620,6 +623,8 @@ final class StreamServerRuntime {
                         }
                     }
                     state.lock.unlock()
+                    fputs("[display-config] received bytes=\(body.count) requested=\(requested.requestedWidth)x\(requested.requestedHeight) reinit=\(delta.reinitVideo) virtual=\(requested.useVirtualDisplay) privacy=\(requested.privacyScreen)\n", stdout)
+                    fflush(stdout)
 
                 case MsgType.requestIDR.rawValue:
                     state.lock.lock()
