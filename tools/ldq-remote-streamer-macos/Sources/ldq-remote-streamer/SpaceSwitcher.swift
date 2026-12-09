@@ -40,9 +40,13 @@ final class SpaceSwitcher {
         lock.unlock()
         queue.async { [self] in
             defer { lock.lock(); pending = false; lock.unlock() }
-            guard !isCancelled, AXIsProcessTrusted() else {
-                fputs("[spaces] 切换桌面需要授予 BB远控辅助功能权限\n", stderr)
-                return
+            guard !isCancelled else { return }
+            // Match normal remote keyboard injection: let macOS enforce the actual
+            // event-post permission rather than turning an AX preflight into a no-op.
+            // TCC responsibility can belong to the containing app/session agent.
+            input.ensureAccessibilityWarningLogged()
+            if !AXIsProcessTrusted() {
+                fputs("[spaces] 辅助功能预检未通过，尝试注入并验证实际切换结果；若失败请检查 BB远控权限\n", stderr)
             }
             input.injectMouseMove(geometry: geometry,
                                   x: UInt16(max(0, geometry.streamWidth / 2)),
