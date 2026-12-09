@@ -217,12 +217,17 @@ object DeviceDisplayResolver {
 
   private fun queryPhysicalOrWindowSize(context: Context): Pair<Int, Int> {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      // A foldable's current app window can differ from DEFAULT_DISPLAY's physical mode.
+      val wm = context.getSystemService(WindowManager::class.java)
+      val currentBounds = runCatching { wm?.currentWindowMetrics?.bounds }.getOrNull()
+      if (currentBounds != null && currentBounds.width() > 0 && currentBounds.height() > 0) {
+        return currentBounds.width() to currentBounds.height()
+      }
       val dm = context.getSystemService(DisplayManager::class.java)
       val mode = dm?.getDisplay(Display.DEFAULT_DISPLAY)?.mode
       if (mode != null && mode.physicalWidth > 0 && mode.physicalHeight > 0) {
         return mode.physicalWidth to mode.physicalHeight
       }
-      val wm = context.getSystemService(WindowManager::class.java)
       val bounds = wm?.maximumWindowMetrics?.bounds
       if (bounds != null && bounds.width() > 0 && bounds.height() > 0) {
         return bounds.width() to bounds.height()

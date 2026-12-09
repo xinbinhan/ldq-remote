@@ -29,6 +29,8 @@ public enum DisplayMath {
         let srcW = Swift.max(320, displayPixelW)
         let srcH = Swift.max(240, displayPixelH)
         let aspect = Double(srcW) / Double(srcH)
+        let maxW = srcH > srcW ? 2400 : 3840
+        let maxH = srcH > srcW ? 3840 : 2400
 
         let boundW: Int
         let boundH: Int
@@ -37,13 +39,13 @@ public enum DisplayMath {
             boundH = Swift.min(srcH, Swift.max(240, requestedH))
         } else if requestedW > 0 {
             boundW = Swift.min(srcW, Swift.max(320, requestedW))
-            boundH = Swift.min(srcH, 2400)
+            boundH = Swift.min(srcH, maxH)
         } else if requestedH > 0 {
-            boundW = Swift.min(srcW, 3840)
+            boundW = Swift.min(srcW, maxW)
             boundH = Swift.min(srcH, Swift.max(240, requestedH))
         } else {
-            boundW = Swift.min(srcW, 3840)
-            boundH = Swift.min(srcH, 2400)
+            boundW = Swift.min(srcW, maxW)
+            boundH = Swift.min(srcH, maxH)
         }
 
         // Aspect-fit within (boundW, boundH).
@@ -55,8 +57,8 @@ public enum DisplayMath {
         }
 
         return (
-            width: evenClamped(outW, min: 320, max: 3840),
-            height: evenClamped(outH, min: 240, max: 2400)
+            width: evenClamped(outW, min: 320, max: maxW),
+            height: evenClamped(outH, min: 240, max: maxH)
         )
     }
 

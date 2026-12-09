@@ -792,6 +792,7 @@ final class StreamServerRuntime {
         var lastIdleRetryNs: UInt64 = DispatchTime.now().uptimeNanoseconds
         var lastLockCheckNs: UInt64 = 0
         var lastCursorMetricsCheckNs: UInt64 = 0
+        var captureFailed = false
 
         while true {
             state.lock.lock()
@@ -822,6 +823,7 @@ final class StreamServerRuntime {
 
             if needReinit {
                 if !startMedia(curCfg) {
+                    captureFailed = true
                     break
                 }
                 continue
@@ -923,8 +925,12 @@ final class StreamServerRuntime {
 
         state.lock.lock()
         state.stopSession = true
-        let shouldLock = !state.cfg.extendDisplay && !state.explicitExtendDisconnect
-            && (state.cfg.lockOnDisconnect || state.explicitDisconnectLock)
+        let shouldLock = SessionDisconnectPolicy.shouldLock(explicitLock: state.explicitDisconnectLock,
+            lockOnDisconnect: state.cfg.lockOnDisconnect, extend: state.cfg.extendDisplay,
+            extendDisconnect: state.explicitExtendDisconnect, loginWindow: self.sessionMode == .loginWindow,
+            serviceStopping: shutdownFlag())
+        fputs("[session-end] mode=\(self.sessionMode) captureFailed=\(captureFailed) stopping=\(shutdownFlag()) explicitLock=\(state.explicitDisconnectLock) lockOnDisconnect=\(state.cfg.lockOnDisconnect) shouldLock=\(shouldLock)\n", stdout)
+        fflush(stdout)
         state.lock.unlock()
 
         caretProbe.stop()

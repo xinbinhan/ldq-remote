@@ -6,6 +6,17 @@ import org.junit.Test
 
 class DeviceDisplayResolverTest {
   @Test
+  fun `foldable inner screen retains exact native dimensions in both orientations`() {
+    assertEquals(2480 to 2200, DeviceDisplayResolver.normalizeLandscapeNativeSize(2480, 2200))
+    assertEquals(2480 to 2200, DeviceDisplayResolver.normalizeStreamDimensions(2480, 2200))
+    assertEquals(2200 to 2480, DeviceDisplayResolver.normalizeStreamDimensions(2200, 2480))
+    val landscape = DeviceDisplayResolver.buildResolutionPresets(2480, 2200, portrait = false).first()
+    val portrait = DeviceDisplayResolver.buildResolutionPresets(2480, 2200, portrait = true).first()
+    assertEquals(2480 to 2200, landscape.width to landscape.height)
+    assertEquals(2200 to 2480, portrait.width to portrait.height)
+  }
+
+  @Test
   fun `normalizes portrait phone and tablet dimensions to landscape even pixels`() {
     assertEquals(3088 to 1440, DeviceDisplayResolver.normalizeLandscapeNativeSize(1440, 3088))
     assertEquals(2800 to 1752, DeviceDisplayResolver.normalizeLandscapeNativeSize(1752, 2800))

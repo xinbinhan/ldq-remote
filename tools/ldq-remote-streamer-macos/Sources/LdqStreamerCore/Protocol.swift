@@ -351,8 +351,9 @@ public struct StreamSessionConfig: Equatable, Sendable {
         let nextVirtual = nextExtend || ((flags & ConfigFlags.virtualDisplay) != 0)
         let nextPrivacy = nextVirtual && !nextExtend && ((flags & ConfigFlags.privacyScreen) != 0)
 
-        let maxW = nextExtend ? 3840 : 3840
-        let maxH = (nextVirtual || nextExtend) ? 3840 : 2400
+        let portrait = rawH > rawW && rawW <= 2400
+        let maxW = nextExtend ? 3840 : (portrait ? 2400 : 3840)
+        let maxH = (nextExtend || portrait) ? 3840 : 2400
         let nextW = rawW > 0 ? max(320, min(rawW, maxW)) & ~1 : 0
         let nextH = rawH > 0 ? max(240, min(rawH, maxH)) & ~1 : 0
         let nextFPS = rawFPS > 0 ? max(15, min(rawFPS, 120)) : fps

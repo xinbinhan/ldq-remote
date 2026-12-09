@@ -132,6 +132,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
@@ -1872,7 +1873,9 @@ private fun RemoteSessionScreen(
   val connectedPeripherals by rememberConnectedPeripherals()
   val hasPhysicalMouse = connectedPeripherals.mice.isNotEmpty()
   val context = LocalContext.current
-  val resolutionPresets = remember(context, isPortraitOrientation) {
+  val windowConfiguration = LocalConfiguration.current
+  val resolutionPresets = remember(context, isPortraitOrientation, windowConfiguration.screenWidthDp,
+    windowConfiguration.screenHeightDp, windowConfiguration.densityDpi) {
     DeviceDisplayResolver.buildResolutionPresets(context, portrait = isPortraitOrientation)
   }
   LaunchedEffect(isPortraitOrientation) {
