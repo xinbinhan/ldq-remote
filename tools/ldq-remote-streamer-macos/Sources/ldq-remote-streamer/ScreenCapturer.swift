@@ -44,7 +44,8 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, VideoCap
         exactStreamW: Int? = nil,
         exactStreamH: Int? = nil,
         expectedLogicalW: Int? = nil,
-        expectedLogicalH: Int? = nil
+        expectedLogicalH: Int? = nil,
+        requireSettledPhysicalMode: Bool = false
     ) throws -> (SCDisplay, DisplayGeometryInfo) {
         let wantedID = targetDisplayID ?? 0
         let pollAttempts = wantedID != 0 ? 15 : 1
@@ -94,7 +95,8 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, VideoCap
                     && abs(exact.frame.origin.y - bounds.origin.y) <= 2
                     && abs(exact.frame.width - bounds.width) <= 2
                     && abs(exact.frame.height - bounds.height) <= 2
-                settled = (!mirrored && sizeOK && frameSynced) || (attempt + 1 >= pollAttempts)
+                settled = (!mirrored && sizeOK && frameSynced)
+                    || (!requireSettledPhysicalMode && attempt + 1 >= pollAttempts)
             }
             if settled, let exact = candidate {
                 selectedDisplay = exact
@@ -121,8 +123,14 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, VideoCap
         var pixW = scDisplay.width
         var pixH = scDisplay.height
         if let mode = CGDisplayCopyDisplayMode(scDisplay.displayID) {
-            pixW = max(pixW, mode.pixelWidth)
-            pixH = max(pixH, mode.pixelHeight)
+            if requireSettledPhysicalMode {
+                let rotated = Int(CGDisplayRotation(scDisplay.displayID).rounded()) % 180 != 0
+                pixW = rotated ? mode.pixelHeight : mode.pixelWidth
+                pixH = rotated ? mode.pixelWidth : mode.pixelHeight
+            } else {
+                pixW = max(pixW, mode.pixelWidth)
+                pixH = max(pixH, mode.pixelHeight)
+            }
         }
         let streamDims: (width: Int, height: Int)
         if let ew = exactStreamW, let eh = exactStreamH, ew > 0, eh > 0 {

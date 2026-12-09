@@ -48,6 +48,7 @@ private final class ActiveSessionContext {
     var lastHostScalePercent: UInt16 = 0
     let vddManager = MacVirtualDisplayManager()
     let physicalCurtain = PrivacyCurtainController()
+    let physicalModes = PhysicalDisplayModeManager()
 
     init(cfg: StreamSessionConfig) {
         self.cfg = cfg
@@ -89,8 +90,10 @@ private final class ActiveSessionContext {
 
     func teardownAll() {
         teardownMedia()
-        physicalCurtain.close()
+        physicalModes.restoreAll(privacyCurtain: cfg.privacyScreen ? physicalCurtain : nil)
         vddManager.deactivate()
+        physicalCurtain.close()
+        physicalModes.releasePrivacyTransition()
     }
 }
 
@@ -412,6 +415,25 @@ final class StreamServerRuntime {
                         })
                 }
 
+                if !wantVirtual, !lockedOrPreLogin, let targetDisplayID {
+                    try state.physicalModes.apply(displayID: targetDisplayID,
+                        requestedWidth: curCfg.requestedWidth, requestedHeight: curCfg.requestedHeight,
+                        scalePercent: curCfg.streamScalePercent,
+                        privacyCurtain: physicalPrivacy ? state.physicalCurtain : nil)
+                    let bounds = CGDisplayBounds(targetDisplayID)
+                    expectedLogicalW = Int(bounds.width.rounded())
+                    expectedLogicalH = Int(bounds.height.rounded())
+                    if physicalPrivacy {
+                        state.vddManager.inputGuard.configure(blockLocalInput: true,
+                            confineToVirtualBoundsPts: bounds,
+                            onEmergencyPanic: { [weak state] in
+                                state?.physicalCurtain.close()
+                                state?.vddManager.inputGuard.stop()
+                                state?.requestStop()
+                            })
+                    }
+                }
+
                 do {
                     let (scDisplay, geom) = try ScreenCapturer.queryDisplayGeometry(
                         targetDisplayID: targetDisplayID,
@@ -420,7 +442,8 @@ final class StreamServerRuntime {
                         exactStreamW: exactStreamW,
                         exactStreamH: exactStreamH,
                         expectedLogicalW: expectedLogicalW,
-                        expectedLogicalH: expectedLogicalH
+                        expectedLogicalH: expectedLogicalH,
+                        requireSettledPhysicalMode: !wantVirtual && expectedLogicalW != nil
                     )
                     fputs("[display-config] applied requested=\(curCfg.requestedWidth)x\(curCfg.requestedHeight) displayID=\(geom.displayID) source=\(geom.pixelWidth)x\(geom.pixelHeight) output=\(geom.streamWidth)x\(geom.streamHeight) virtual=\(wantVirtual) privacy=\(curCfg.privacyScreen)\n", stdout)
                     fflush(stdout)
@@ -531,8 +554,7 @@ final class StreamServerRuntime {
                     throw error
                 }
             } catch {
-                state.physicalCurtain.close()
-                state.vddManager.deactivate()
+                // Session cleanup restores physical modes before removing privacy protection.
                 fputs("[session] failed to start macOS capture/encode: \(error.localizedDescription)\n", stderr)
                 fflush(stderr)
                 return false

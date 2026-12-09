@@ -377,7 +377,7 @@ public struct StreamSessionConfig: Equatable, Sendable {
         let nextLock = !nextExtend && (flags & ConfigFlags.lockOnDisconnect) != 0
         let nextBlock = !nextExtend && (flags & ConfigFlags.blockHostInput) != 0
 
-        let scaleAffectsVirtual = nextVirtual && nextScale != streamScalePercent
+        let scaleChanged = nextScale != streamScalePercent
         let reinit = nextW != requestedWidth
             || nextH != requestedHeight
             || nextFPS != fps
@@ -386,7 +386,7 @@ public struct StreamSessionConfig: Equatable, Sendable {
             || nextExtend != extendDisplay
             || (nextExtend && nextPlacement != extendPlacement)
             || nextPrivacy != privacyScreen
-            || scaleAffectsVirtual
+            || scaleChanged
         let bitrateDirty = nextBps != bitrateBps
         let audioDirty = nextAudio != redirectAudio
         let inputBlockDirty = nextBlock != blockHostInput || nextPrivacy != privacyScreen

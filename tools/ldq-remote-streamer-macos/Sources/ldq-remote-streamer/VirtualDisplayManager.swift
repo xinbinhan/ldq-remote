@@ -4,6 +4,7 @@ import CLdqMacVDD
 import CoreGraphics
 import Foundation
 import LdqStreamerCore
+import QuartzCore
 
 /// Blocks local physical HID input when requested and/or constrains cursor movement inside
 /// the active virtual display during privacy screen mode.
@@ -253,6 +254,33 @@ final class PrivacyCurtainController {
             rebuildCurtainsOnMain()
         }
         if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
+    }
+
+    /// WindowServer coverage, not merely the existence of an NSWindow, gates privacy transitions.
+    func refreshPhysicalAndVerifyCoverage() -> Bool {
+        let work = { [self] () -> Bool in
+            guard physicalCapture else { return false }
+            func covered() -> Bool {
+                let physical = MacVirtualDisplayManager.activePhysicalDisplayIDs()
+                guard !physical.isEmpty,
+                      let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return false }
+                let numbers = Set(curtainWindows.map { $0.windowNumber })
+                let rectangles: [CGRect] = list.compactMap { entry in
+                    guard let number = entry[kCGWindowNumber as String] as? NSNumber,
+                          numbers.contains(number.intValue),
+                          let alpha = entry[kCGWindowAlpha as String] as? NSNumber, alpha.doubleValue >= 0.999,
+                          let bounds = entry[kCGWindowBounds as String] as? [String: Any] else { return nil }
+                    return CGRect(dictionaryRepresentation: bounds as CFDictionary)
+                }
+                return physical.allSatisfy { id in rectangles.contains { $0.contains(CGDisplayBounds(id)) } }
+            }
+            if covered() { return true }
+            rebuildCurtainsOnMain()
+            for window in curtainWindows { window.displayIfNeeded() }
+            CATransaction.flush()
+            return covered()
+        }
+        return Thread.isMainThread ? work() : DispatchQueue.main.sync(execute: work)
     }
 
     func close() {

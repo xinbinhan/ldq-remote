@@ -2689,7 +2689,7 @@ private fun ProfileSectionEditorFields(
         onValueChange = { form.targetBitrateMbps = it.roundToInt().coerceIn(1, 100) },
         valueRange = 1f..100f,
       )
-      if (form.sessionProtocol == SessionProtocol.DIRECT_STREAM) {
+      if (form.sessionProtocol == SessionProtocol.DIRECT_STREAM && !form.isMacOsHost) {
         MinimalSwitchRow(
           title = "虚拟屏模式",
           subtitle = if (form.isMacOsHost) {

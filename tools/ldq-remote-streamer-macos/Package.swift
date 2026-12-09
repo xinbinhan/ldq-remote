@@ -52,6 +52,7 @@ let package = Package(
             dependencies: ["LdqStreamerCore", "CLdqMacVDD"],
             linkerSettings: [
                 .linkedFramework("ScreenCaptureKit"),
+                .linkedFramework("QuartzCore"),
                 .linkedFramework("VideoToolbox"),
                 .linkedFramework("CoreMedia"),
                 .linkedFramework("CoreVideo"),

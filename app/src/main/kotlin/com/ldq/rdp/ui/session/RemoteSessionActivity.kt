@@ -2947,7 +2947,7 @@ private fun RemoteSessionScreen(
                         }
                         HorizontalDivider(color = HairlineBorder.copy(alpha = 0.65f))
                         PanelNavRow(
-                          title = "显示缩放",
+                          title = if (profile.isMacOsHost) "桌面缩放" else "显示缩放",
                           value = if (pendingScalePercent <= 0) "默认 (100%)" else "$pendingScalePercent%",
                           expanded = expandScalePicker,
                           onClick = {
@@ -2955,6 +2955,10 @@ private fun RemoteSessionScreen(
                             if (expandScalePicker) expandResPicker = false
                           },
                         )
+                        if (profile.isMacOsHost) {
+                          Text("调整当前实体屏桌面，文字和窗口整体重排；切走或断开后恢复。仅支持系统提供的模式。",
+                            style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        }
                         if (expandScalePicker) {
                           FlowRow(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
@@ -3040,7 +3044,7 @@ private fun RemoteSessionScreen(
                       }
                     }
 
-                    if (pendingProtocol == SessionProtocol.DIRECT_STREAM) {
+                    if (pendingProtocol == SessionProtocol.DIRECT_STREAM && !profile.isMacOsHost) {
                       Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),

@@ -23,9 +23,9 @@ public enum MacScreenCyclePolicy {
         return Array(repeating: -1, count: index)
     }
 
-    // Preserve the existing wire contract: privacy implies the virtual-display flag,
-    // while the Mac host gives physical capture priority when physical monitors exist.
+    // Ordinary sessions adjust the selected physical desktop. Only extended/headless
+    // sessions need a virtual display; the legacy privacy wire bit must not change this.
     public static func wantsVirtualCapture(useVirtual: Bool, privacy: Bool, extend: Bool, hasPhysical: Bool) -> Bool {
-        extend || (useVirtual && !(privacy && hasPhysical)) || !hasPhysical
+        extend || !hasPhysical
     }
 }

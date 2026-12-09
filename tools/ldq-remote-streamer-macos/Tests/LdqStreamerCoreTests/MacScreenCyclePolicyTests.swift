@@ -21,7 +21,7 @@ final class MacScreenCyclePolicyTests: XCTestCase {
     }
     func testPrivacyUsesPhysicalCaptureWithoutDroppingPrivacyConfiguration() {
         XCTAssertFalse(MacScreenCyclePolicy.wantsVirtualCapture(useVirtual: true, privacy: true, extend: false, hasPhysical: true))
-        XCTAssertTrue(MacScreenCyclePolicy.wantsVirtualCapture(useVirtual: true, privacy: false, extend: false, hasPhysical: true))
+        XCTAssertFalse(MacScreenCyclePolicy.wantsVirtualCapture(useVirtual: true, privacy: false, extend: false, hasPhysical: true))
         XCTAssertTrue(MacScreenCyclePolicy.wantsVirtualCapture(useVirtual: true, privacy: true, extend: false, hasPhysical: false))
         XCTAssertTrue(MacScreenCyclePolicy.wantsVirtualCapture(useVirtual: true, privacy: true, extend: true, hasPhysical: true))
     }
