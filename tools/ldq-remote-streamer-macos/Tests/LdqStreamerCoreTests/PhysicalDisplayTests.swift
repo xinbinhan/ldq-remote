@@ -2,6 +2,19 @@ import XCTest
 @testable import LdqStreamerCore
 
 final class PhysicalDisplayTests: XCTestCase {
+    func testPhysicalCaptureQualityChangesStreamPixelsWithoutChangingDesktopShape() {
+        let low = DisplayMath.resolveStreamDimensions(displayPixelW: 3600, displayPixelH: 2338, requestedW: 1280, requestedH: 720)
+        let high = DisplayMath.resolveStreamDimensions(displayPixelW: 3600, displayPixelH: 2338, requestedW: 2560, requestedH: 1440)
+        XCTAssertGreaterThan(high.width, low.width)
+        XCTAssertGreaterThan(high.height, low.height)
+        XCTAssertLessThanOrEqual(low.width, 1280)
+        XCTAssertLessThanOrEqual(low.height, 720)
+        XCTAssertEqual(Double(high.width) / Double(high.height), 3600.0 / 2338.0, accuracy: 0.005)
+        let native = DisplayMath.resolveStreamDimensions(displayPixelW: 1920, displayPixelH: 1080, requestedW: 3840, requestedH: 2160)
+        XCTAssertEqual(native.width, 1920)
+        XCTAssertEqual(native.height, 1080)
+    }
+
     func testBrandedAndLegacyVirtualDisplayNamesAreRecognized() {
         XCTAssertEqual(resolveActiveFloatingScreenIndices(displayNames: ["Built-in", "BB远控 虚拟显示器"]), [1])
         XCTAssertEqual(resolveActiveFloatingScreenIndices(displayNames: ["LDQ 虚拟显示器", "External"]), [0])
