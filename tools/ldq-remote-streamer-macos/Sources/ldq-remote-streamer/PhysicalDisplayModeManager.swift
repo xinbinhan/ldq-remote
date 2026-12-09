@@ -1,4 +1,5 @@
 import CoreGraphics
+import ApplicationServices
 import Foundation
 import LdqStreamerCore
 
@@ -51,7 +52,7 @@ final class PhysicalDisplayModeManager {
     private func finishPrivacyTransition(_ curtain: PrivacyCurtainController?) throws {
         if let curtain {
             var covered = false
-            for _ in 0..<10 {
+            for _ in 0..<40 {
                 if curtain.refreshPhysicalAndVerifyCoverage() { covered = true; break }
                 Thread.sleep(forTimeInterval: 0.05)
             }
@@ -108,6 +109,9 @@ final class PhysicalDisplayModeManager {
         }
         let result = CGDisplaySetDisplayMode(id, saved.mode, nil)
         guard result == .success else { throw error("恢复实体屏 \(id) 模式失败: \(result.rawValue)") }
+        guard let current = CGDisplayCopyDisplayMode(id), sameDesktop(current, saved.mode) else {
+            throw error("系统未恢复实体屏 \(id) 的原始桌面尺寸")
+        }
         originals.removeValue(forKey: id)
     }
 

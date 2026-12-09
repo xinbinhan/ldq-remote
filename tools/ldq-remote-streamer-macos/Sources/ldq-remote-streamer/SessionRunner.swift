@@ -90,7 +90,10 @@ private final class ActiveSessionContext {
 
     func teardownAll() {
         teardownMedia()
-        physicalModes.restoreAll(privacyCurtain: cfg.privacyScreen ? physicalCurtain : nil)
+        lock.lock()
+        let privacy = cfg.privacyScreen
+        lock.unlock()
+        physicalModes.restoreAll(privacyCurtain: privacy ? physicalCurtain : nil)
         vddManager.deactivate()
         physicalCurtain.close()
         physicalModes.releasePrivacyTransition()
@@ -415,7 +418,7 @@ final class StreamServerRuntime {
                         })
                 }
 
-                if !wantVirtual, !lockedOrPreLogin, let targetDisplayID {
+                if !wantVirtual, !lockedOrPreLogin, self.sessionMode != .loginWindow, let targetDisplayID {
                     try state.physicalModes.apply(displayID: targetDisplayID,
                         requestedWidth: curCfg.requestedWidth, requestedHeight: curCfg.requestedHeight,
                         scalePercent: curCfg.streamScalePercent,
@@ -708,7 +711,7 @@ final class StreamServerRuntime {
                             fputs("[spaces] 收到切换空间指令 (mode=\(self.sessionMode) display=\(geom?.displayID ?? 0))\n", stderr)
                             if self.sessionMode != .loginWindow {
                                 state.lock.lock()
-                                let needsPhysical = (state.cfg.useVirtualDisplay && !state.cfg.privacyScreen) || geom == nil
+                                let needsPhysical = geom == nil
                                     || (geom.map { CGDisplayVendorNumber($0.displayID) == DisplayTopologyPolicy.virtualVendorID } ?? false)
                                 if !state.cfg.extendDisplay && needsPhysical {
                                     state.cfg.useVirtualDisplay = state.cfg.privacyScreen

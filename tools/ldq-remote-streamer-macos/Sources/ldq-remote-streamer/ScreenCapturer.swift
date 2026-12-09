@@ -48,7 +48,7 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, VideoCap
         requireSettledPhysicalMode: Bool = false
     ) throws -> (SCDisplay, DisplayGeometryInfo) {
         let wantedID = targetDisplayID ?? 0
-        let pollAttempts = wantedID != 0 ? 15 : 1
+        let pollAttempts = wantedID != 0 ? (requireSettledPhysicalMode ? 40 : 15) : 1
         var selectedDisplay: SCDisplay?
         var lastError: Error?
 
