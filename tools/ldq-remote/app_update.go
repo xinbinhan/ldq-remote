@@ -23,8 +23,8 @@ import (
 )
 
 const (
-	defaultUpdateManifestURL = "https://github.com/LDQONJ/ldq-remote/releases/download/latest-manifest/update-manifest.json"
-	defaultReleaseRepoURL    = "https://github.com/LDQONJ/ldq-remote/releases"
+	defaultUpdateManifestURL = "https://github.com/xinbinhan/ldq-remote/releases/download/latest-manifest/update-manifest.json"
+	defaultReleaseRepoURL    = "https://github.com/xinbinhan/ldq-remote/releases"
 	updatePrefsFileName      = "update_prefs.json"
 	autoUpdateCheckInterval  = 6 * time.Hour
 	maxUpdateDownloadBytes   = 512 << 20 // 512 MiB safety cap
@@ -465,7 +465,7 @@ func selectWindowsAsset(target WindowsManifestTarget, installMode string) *Updat
 func buildReleasePageURL(repo, tag string) string {
 	cleanRepo := strings.TrimSpace(repo)
 	if cleanRepo == "" {
-		cleanRepo = "LDQONJ/ldq-remote"
+		cleanRepo = "xinbinhan/ldq-remote"
 	}
 	cleanTag := strings.TrimSpace(tag)
 	if cleanTag == "" {

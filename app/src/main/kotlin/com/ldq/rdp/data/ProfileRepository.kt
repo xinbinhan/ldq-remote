@@ -638,7 +638,8 @@ class ProfileRepository(
   }
 
   fun loadWallpaperBytes(profileId: String): ByteArray? = synchronized(profileIoLock) {
-    val f = wallpaperFile(profileId)
+    val preview = wallpaperFile("$profileId-session")
+    val f = preview.takeIf { it.isFile && it.length() > 0 } ?: wallpaperFile(profileId)
     if (f.exists() && f.isFile && f.length() > 0L) runCatching { f.readBytes() }.getOrNull() else null
   }
 
@@ -709,6 +710,7 @@ class ProfileRepository(
   fun deleteWallpaper(profileId: String) = synchronized(profileIoLock) {
     if (profileId.isBlank()) return@synchronized
     runCatching { wallpaperFile(profileId).delete() }
+    runCatching { wallpaperFile("$profileId-session").delete() }
     Unit
   }
 

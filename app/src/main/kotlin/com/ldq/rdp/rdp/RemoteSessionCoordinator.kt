@@ -700,6 +700,20 @@ object RemoteSessionCoordinator {
     finishCb?.invoke()
   }
 
+  fun saveSessionPreview(context: Context, profileId: String, bitmap: Bitmap) {
+    if (bitmap.isRecycled || profileId.isBlank()) return
+    val height = (bitmap.height * 320.0 / bitmap.width.coerceAtLeast(1)).roundToInt().coerceIn(1, 640)
+    val compact = Bitmap.createScaledBitmap(bitmap, 320, height, true)
+    scope.launch(Dispatchers.IO) {
+      runCatching {
+        val bytes = java.io.ByteArrayOutputStream()
+        compact.compress(Bitmap.CompressFormat.JPEG, 80, bytes)
+        ProfileRepository(context.applicationContext).saveWallpaperBytes("$profileId-session", "", bytes.toByteArray())
+      }
+      if (compact !== bitmap) compact.recycle()
+    }
+  }
+
   fun releaseSession(context: Context) {
     val appCtx = context.applicationContext
     synchronized(lock) {
@@ -708,6 +722,9 @@ object RemoteSessionCoordinator {
   }
 
   private fun releaseSessionLocked(appCtx: Context) {
+    val profileId = _activeProfile.value?.id
+    val snapshot = overlay?.captureSnapshot()
+    if (profileId != null && snapshot != null) saveSessionPreview(appCtx, profileId, snapshot)
     mainHandler.removeCallbacks(launchWatchdogRunnable)
     mainHandler.removeCallbacks(handoffTimeoutRunnable)
     dismissFullscreenTransitionBridge()

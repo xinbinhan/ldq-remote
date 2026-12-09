@@ -290,7 +290,7 @@ final class ViewerHudController: NSObject {
     private var palette: HudPalette
     private var activeTab: HudTab = .home
     private(set) var isPanelOpen: Bool = false
-    private var showStatsHud: Bool = true
+    private var showStatsHud = UserDefaults.standard.bool(forKey: "showStatsHud")
     private var isFullscreen: Bool = false
     private var interceptActive: Bool = false
     private var interceptTempBypassed: Bool = false
@@ -3551,6 +3551,7 @@ final class ViewerHudController: NSObject {
                 palette: palette
             ) { [weak self] on in
                 self?.showStatsHud = on
+                UserDefaults.standard.set(on, forKey: "showStatsHud")
                 self?.refreshTelemetryUI()
             }
 

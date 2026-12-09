@@ -37,6 +37,7 @@ constexpr UINT_PTR kTimerFocusGuard = 3;
 constexpr UINT_PTR kTimerRdpAutoRecover = 4;
 constexpr UINT_PTR kTimerResizeNoticeClear = 5;
 constexpr UINT_PTR kTimerStreamAutoRecover = 6;
+constexpr UINT_PTR kTimerThumbnail = 7;
 
 struct StreamUiEvent {
   enum class Kind { CONNECTED, RESIZING, HOST_UPDATING, SESSION_ENDED, DISCONNECTED, FATAL_ERROR, STATS } kind = Kind::STATS;
@@ -1232,7 +1233,12 @@ LRESULT CALLBACK mainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_TIMER:
       if (app) {
-        if (wp == kTimerResizeDebounce) {
+        if (wp == kTimerThumbnail) {
+          if (!app->isDirectStream && app->isConnected && !app->isFloating) {
+            const auto thumbnail = app->rdp.captureThumbnailBase64();
+            if (!thumbnail.empty()) app->ctrl.sendLine("{\"cmd\":\"session_thumbnail\",\"pixels\":\"" + thumbnail + "\"}");
+          }
+        } else if (wp == kTimerResizeDebounce) {
           KillTimer(hwnd, kTimerResizeDebounce);
           if (!app->isFloating && app->cfg.width == 0 && app->cfg.height == 0 && app->cfg.dynamicResolution && app->isConnected) {
             if (app->isDirectStream) {
@@ -1681,6 +1687,10 @@ LRESULT CALLBACK mainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_CLOSE:
       if (app) {
+        if (!app->isDirectStream && app->isConnected) {
+          const auto thumbnail = app->rdp.captureThumbnailBase64();
+          if (!thumbnail.empty()) app->ctrl.sendLine("{\"cmd\":\"session_thumbnail\",\"pixels\":\"" + thumbnail + "\"}");
+        }
         app->userClosed = true;
         app->ctrl.sendDisconnect();
       }
@@ -1690,6 +1700,7 @@ LRESULT CALLBACK mainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_DESTROY:
       if (app) {
         KillTimer(hwnd, kTimerFocusGuard);
+        KillTimer(hwnd, kTimerThumbnail);
         KillTimer(hwnd, kTimerRdpAutoRecover);
         app->interceptor.destroy();
         app->hud.destroy();
@@ -2268,6 +2279,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
   syncInterceptAndHud(app.get());
   refreshHudState(app.get());
   SetTimer(app->mainHwnd, kTimerFocusGuard, 350, nullptr);
+  SetTimer(app->mainHwnd, kTimerThumbnail, 5000, nullptr);
 
   MSG msg{};
   while (GetMessageW(&msg, nullptr, 0, 0) > 0) {

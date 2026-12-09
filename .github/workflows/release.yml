@@ -120,8 +120,8 @@ jobs:
             PUBLISH="true"
             TARGET="auto"
           elif [[ "$EVENT_NAME" == "push" ]]; then
-            TARGET="desktop"
-            RAW_TAG="v$(read_ver_for_component windows)-service-fix.${COMMIT_SHA:0:7}"
+            TARGET="all"
+            RAW_TAG="v$(read_ver_for_component windows)"
             PUBLISH="false"
           else
             RAW_TAG="${INPUT_TAG:-}"

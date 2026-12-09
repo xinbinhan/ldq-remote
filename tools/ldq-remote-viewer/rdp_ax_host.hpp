@@ -65,6 +65,7 @@ class RdpAxHost {
   bool isSmartSizing() const { return smartSizing_; }
   bool isUpscaling() const { return upscaling_; }
   bool isConnected() const;
+  std::string captureThumbnailBase64() const;
   bool isAutoReconnecting() const { return autoReconnecting_; }
 
  private:

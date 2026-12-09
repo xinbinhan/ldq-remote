@@ -23,26 +23,26 @@ type viewerRelayPoolEntry struct {
 }
 
 type viewerInitPayload struct {
-	CtrlAddr            string `json:"ctrlAddr"`
-	CtrlToken           string `json:"ctrlToken"`
-	ProfileID           string `json:"profileId"`
-	ProfileName         string `json:"profileName"`
-	HostOS              string `json:"hostOs,omitempty"`
-	SessionProtocol     string `json:"sessionProtocol"`
-	Host                string `json:"host"`
-	Port                int    `json:"port"`
-	Username            string `json:"username"`
-	Domain              string `json:"domain"`
-	Password            string `json:"password"`
-	HasPassword         bool   `json:"hasPassword"`
-	UnlockPassword      string `json:"unlockPassword"`
-	TransportMode       string `json:"transportMode"`
-	AutoSwitchRelay     bool   `json:"autoSwitchRelay"`
-	AggressivePunch     bool   `json:"aggressivePunch"`
-	TunnelServer        string `json:"tunnelServer"`
-	TunnelPort          int    `json:"tunnelPort"`
-	TunnelRoom          string `json:"tunnelRoom"`
-	HasTunnelToken      bool   `json:"hasTunnelToken"`
+	CtrlAddr            string                   `json:"ctrlAddr"`
+	CtrlToken           string                   `json:"ctrlToken"`
+	ProfileID           string                   `json:"profileId"`
+	ProfileName         string                   `json:"profileName"`
+	HostOS              string                   `json:"hostOs,omitempty"`
+	SessionProtocol     string                   `json:"sessionProtocol"`
+	Host                string                   `json:"host"`
+	Port                int                      `json:"port"`
+	Username            string                   `json:"username"`
+	Domain              string                   `json:"domain"`
+	Password            string                   `json:"password"`
+	HasPassword         bool                     `json:"hasPassword"`
+	UnlockPassword      string                   `json:"unlockPassword"`
+	TransportMode       string                   `json:"transportMode"`
+	AutoSwitchRelay     bool                     `json:"autoSwitchRelay"`
+	AggressivePunch     bool                     `json:"aggressivePunch"`
+	TunnelServer        string                   `json:"tunnelServer"`
+	TunnelPort          int                      `json:"tunnelPort"`
+	TunnelRoom          string                   `json:"tunnelRoom"`
+	HasTunnelToken      bool                     `json:"hasTunnelToken"`
 	RelayPoolIDs        []string                 `json:"relayPoolIds,omitempty"`
 	RelayPool           []viewerRelayPoolEntry   `json:"relayPool,omitempty"`
 	Width               int                      `json:"width"`
@@ -118,6 +118,7 @@ type viewerStatsPayload struct {
 }
 
 type viewerInboundCmd struct {
+	Pixels              string                   `json:"pixels,omitempty"`
 	Cmd                 string                   `json:"cmd"`
 	Token               string                   `json:"token,omitempty"`
 	Kind                string                   `json:"kind,omitempty"`
@@ -261,6 +262,16 @@ func (b *viewerSessionBridge) handleCommand(cmd viewerInboundCmd) {
 		return
 	}
 	switch cmd.Cmd {
+	case "session_thumbnail":
+		b.mu.Lock()
+		active := b.active
+		b.mu.Unlock()
+		if active != nil {
+			b.app.clientMu.Lock()
+			profileID := active.profile.ID
+			b.app.clientMu.Unlock()
+			b.app.saveSessionThumbnail(b.app.resolveClientStateDir(), profileID, cmd.Pixels)
+		}
 	case "switch_route":
 		go func() {
 			if _, err := b.app.SwitchRemoteRoute(cmd.Kind, cmd.Addr); err != nil {

@@ -1,9 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/jpeg"
 	"os"
 	"path/filepath"
 	"strings"
@@ -179,11 +182,13 @@ func visibleControllersForDesktopHost(controllers []tunnel.RemoteControllerInfo,
 func (a *App) deleteHostWallpaperThumbnail(stateDir, profileID string) {
 	p := wallpaperThumbnailFilePath(stateDir, profileID)
 	_ = os.Remove(p)
+	_ = os.Remove(wallpaperThumbnailFilePath(stateDir, profileID+"-session"))
 	localFP, _ := a.loadClientIdentityCached(stateDir)
 	var persistCopy map[string]RemoteHostLiveStatus
 	a.hostStateMu.Lock()
 	a.ensureHostStatusesLoadedLocked(stateDir, localFP)
 	delete(a.wallpaperCache, profileID)
+	delete(a.wallpaperCache, profileID+"-session")
 	delete(a.hostStatuses, profileID)
 	delete(a.wallpaperAttemptAt, profileID)
 	delete(a.wallpaperAttemptHash, profileID)
@@ -350,6 +355,10 @@ func (a *App) loadHostWallpapersLocked(stateDir string, profiles []RemoteHostPro
 	out := make(map[string]string, len(profiles))
 	for _, p := range profiles {
 		filePath := wallpaperThumbnailFilePath(stateDir, p.ID)
+		previewPath := wallpaperThumbnailFilePath(stateDir, p.ID+"-session")
+		if st, err := os.Stat(previewPath); err == nil && !st.IsDir() && st.Size() > 0 {
+			filePath = previewPath
+		}
 		st, err := os.Stat(filePath)
 		if err != nil || st.IsDir() || st.Size() <= 0 {
 			continue
@@ -383,6 +392,29 @@ func (a *App) loadHostWallpapersLocked(stateDir string, profiles []RemoteHostPro
 		a.hostStateMu.Unlock()
 	}
 	return out
+}
+
+// The authenticated viewer sends a fixed-size BGRA image of its RDP surface.
+// Store it separately so later wallpaper probes cannot replace the session preview.
+func (a *App) saveSessionThumbnail(stateDir, profileID, pixels string) bool {
+	const width, height = 256, 144
+	const pixelBytes = width * height * 4
+	if profileID == "" || len(pixels) != base64.StdEncoding.EncodedLen(pixelBytes) {
+		return false
+	}
+	raw, err := base64.StdEncoding.DecodeString(pixels)
+	if err != nil || len(raw) != pixelBytes {
+		return false
+	}
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for i := 0; i < len(raw); i += 4 {
+		img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = raw[i+2], raw[i+1], raw[i], 255
+	}
+	var encoded bytes.Buffer
+	if jpeg.Encode(&encoded, img, &jpeg.Options{Quality: 80}) != nil {
+		return false
+	}
+	return a.saveHostWallpaperBytes(stateDir, profileID+"-session", "", encoded.Bytes())
 }
 
 func (a *App) snapshotHostStatuses(profiles []RemoteHostProfile, activeSession RemoteClientSessionView, localFingerprint string) map[string]RemoteHostLiveStatus {

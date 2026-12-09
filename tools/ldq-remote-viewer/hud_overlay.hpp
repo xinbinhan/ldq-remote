@@ -400,7 +400,7 @@ class HudOverlay {
   int hostUpdatingWaitSec_ = 0;
   bool ownerVisible_ = true;
   bool lightTheme_ = false;
-  bool showStatsHud_ = true;
+  bool showStatsHud_ = false;
   bool panelOpen_ = false;
   bool topmostApplied_ = false;
   bool d2dRetained_ = false;

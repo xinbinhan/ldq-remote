@@ -19,6 +19,7 @@ static bool ldqHasMacScreenRecording(void) {
 import "C"
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
@@ -27,6 +28,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	tunnel "com.ldq/ldq-tunnel"
 )
@@ -47,9 +49,42 @@ type cachedFileSHA struct {
 }
 
 var (
-	fileSHACacheMu sync.Mutex
-	fileSHACache   = make(map[string]cachedFileSHA)
+	fileSHACacheMu        sync.Mutex
+	fileSHACache          = make(map[string]cachedFileSHA)
+	permissionProbeMu     sync.Mutex
+	permissionProbeAt     time.Time
+	permissionProbeScreen bool
+	permissionProbeAX     bool
+	permissionProbeValid  bool
 )
+
+// TCC preflight answers can remain stale in a long-running GUI after granting
+// access. Check a fresh instance of the actual capture helper as well.
+func queryFreshCapturePermissions() (screen, accessibility, valid bool) {
+	permissionProbeMu.Lock()
+	defer permissionProbeMu.Unlock()
+	if time.Since(permissionProbeAt) < 2*time.Second {
+		return permissionProbeScreen, permissionProbeAX, permissionProbeValid
+	}
+	permissionProbeAt = time.Now()
+	permissionProbeValid = false
+	svc := FindTunnelBinaryPath()
+	if svc == "" {
+		return false, false, false
+	}
+	helper := resolveDarwinBundleHelperPath(filepath.Dir(svc), "ldq-remote-streamer")
+	if helper == "" {
+		return false, false, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
+	defer cancel()
+	raw, err := exec.CommandContext(ctx, helper, "--check-permissions").Output()
+	if err != nil {
+		return false, false, false
+	}
+	permissionProbeScreen, permissionProbeAX, permissionProbeValid = parseCapturePermissionDiagnostics(raw)
+	return permissionProbeScreen, permissionProbeAX, permissionProbeValid
+}
 
 func cachedFileSHA256(path string) (string, error) {
 	st, err := os.Stat(path)
@@ -165,9 +200,14 @@ func darwinSystemDaemonNeedsRepair() bool {
 func QueryMacPermissions() MacPermissionsStatus {
 	_, err := os.Stat("/Library/LaunchDaemons/com.ldq.remote.service.plist")
 	daemonInstalled := err == nil
+	screen := bool(C.ldqHasMacScreenRecording())
+	ax := bool(C.ldqHasMacAccessibility())
+	if freshScreen, freshAX, valid := queryFreshCapturePermissions(); valid {
+		screen, ax = freshScreen, freshAX
+	}
 	return MacPermissionsStatus{
-		ScreenRecordingGranted:  bool(C.ldqHasMacScreenRecording()),
-		AccessibilityGranted:    bool(C.ldqHasMacAccessibility()),
+		ScreenRecordingGranted:  screen,
+		AccessibilityGranted:    ax,
 		SystemDaemonInstalled:   daemonInstalled,
 		SystemDaemonNeedsRepair: daemonInstalled && darwinSystemDaemonNeedsRepair(),
 		FileVaultEnabled:        tunnel.QueryDarwinFileVaultActive(),

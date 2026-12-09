@@ -921,8 +921,13 @@ class RemoteSessionActivity : ComponentActivity() {
           onBeforeExternalActivity = { suppressNextUserLeaveHint = true },
           onDisconnect = {
             manualDisconnect = true
-            RemoteSessionCoordinator.disconnectAndClose(applicationContext)
-            finish()
+            captureFullscreenSnapshotForFloating { snapshot ->
+              if (snapshot != null) {
+                RemoteSessionCoordinator.saveSessionPreview(applicationContext, currentProfile.id, snapshot)
+              }
+              RemoteSessionCoordinator.disconnectAndClose(applicationContext)
+              finish()
+            }
           },
         )
         pendingCertPrompt?.let { prompt ->
@@ -1641,7 +1646,12 @@ private fun RemoteSessionScreen(
   var expandProtocolConfig by remember { mutableStateOf(false) }
   var expandPortForward by remember { mutableStateOf(false) }
   var networkInlineNotice by remember { mutableStateOf<String?>(null) }
-  var showStatsHud by remember { mutableStateOf(true) }
+  val statsHudPrefs = remember { panelContext.getSharedPreferences("ldq_ui_prefs", Context.MODE_PRIVATE) }
+  var showStatsHud by remember { mutableStateOf(statsHudPrefs.getBoolean("show_stats_hud", false)) }
+  val setShowStatsHud: (Boolean) -> Unit = { enabled ->
+    showStatsHud = enabled
+    statsHudPrefs.edit().putBoolean("show_stats_hud", enabled).apply()
+  }
   var wasToolbarExpanded by remember { mutableStateOf(false) }
   val focusManager = LocalFocusManager.current
   val activeTextInputTokens = remember { mutableSetOf<Any>() }
@@ -2495,7 +2505,7 @@ private fun RemoteSessionScreen(
         onDismiss = { toolbarExpanded = false },
         onUpdateState = onUpdateExtendState,
         onSensitivityChanged = onExtendSensitivityChanged,
-        onToggleStatsHud = { showStatsHud = it },
+        onToggleStatsHud = setShowStatsHud,
         onOpenKeyboard = {
           val next = !(softKeyboardActive || imeVisible)
           onToggleSoftKeyboard(next)
@@ -3677,7 +3687,7 @@ private fun RemoteSessionScreen(
                             title = "左上角状态监控",
                             subtitle = "显示时长、帧率、带宽与网络延迟",
                             checked = showStatsHud,
-                            onCheckedChange = { showStatsHud = it },
+                            onCheckedChange = setShowStatsHud,
                           )
                           HorizontalDivider(color = HairlineBorder.copy(alpha = 0.65f))
                           MinimalSwitchRow(

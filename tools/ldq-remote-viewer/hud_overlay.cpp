@@ -990,6 +990,12 @@ bool HudOverlay::create(HWND ownerHwnd, HINSTANCE hInst, HudCallbacks callbacks)
   }
   ensureD2DResources();
   ownerHwnd_ = ownerHwnd;
+  DWORD statsEnabled = 0;
+  DWORD statsSize = sizeof(statsEnabled);
+  if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\LDQRemote\\Viewer", L"ShowStatsHud",
+                   RRF_RT_REG_DWORD, nullptr, &statsEnabled, &statsSize) == ERROR_SUCCESS) {
+    showStatsHud_ = statsEnabled != 0;
+  }
   hInst_ = hInst;
   callbacks_ = std::move(callbacks);
   fallbackStartTick_ = GetTickCount64();
@@ -4231,6 +4237,11 @@ void HudOverlay::handlePanelClick(POINT pt) {
       return;
     case HitItem::Action::TOGGLE_STATS_HUD:
       showStatsHud_ = !showStatsHud_;
+      {
+        const DWORD enabled = showStatsHud_ ? 1 : 0;
+        RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\LDQRemote\\Viewer", L"ShowStatsHud",
+                        REG_DWORD, &enabled, sizeof(enabled));
+      }
       rebuildLayouts(currentDpi());
       reposition();
       syncVisibility();

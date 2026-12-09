@@ -20,9 +20,9 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 
 const val DEFAULT_UPDATE_MANIFEST_URL =
-  "https://github.com/LDQONJ/ldq-remote/releases/download/latest-manifest/update-manifest.json"
+  "https://github.com/xinbinhan/ldq-remote/releases/download/latest-manifest/update-manifest.json"
 const val DEFAULT_RELEASE_REPO_URL =
-  "https://github.com/LDQONJ/ldq-remote/releases"
+  "https://github.com/xinbinhan/ldq-remote/releases"
 const val AUTO_UPDATE_CHECK_INTERVAL_MS = 6L * 3600L * 1000L
 
 private const val UPDATE_PREFS_NAME = "ldq_app_update"
@@ -260,7 +260,7 @@ fun parseAndroidUpdateManifest(
   currentVersionCode: Int = BuildConfig.VERSION_CODE,
 ): AndroidUpdateInfo {
   val root = TunnelClientManager.parseJsonObject(jsonText)
-  val repo = root.strField("repository", "LDQONJ/ldq-remote").ifBlank { "LDQONJ/ldq-remote" }
+  val repo = root.strField("repository", "xinbinhan/ldq-remote").ifBlank { "xinbinhan/ldq-remote" }
   val androidObj = root["android"] as? Map<*, *>
     ?: error("更新清单缺少 Android 平台信息")
   val targetObj = androidObj["arm64"] as? Map<*, *>

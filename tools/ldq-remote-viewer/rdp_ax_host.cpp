@@ -11,6 +11,59 @@
 
 namespace ldq_viewer {
 
+// Capture only the RDP child surface, never the local desktop or toolbar.
+std::string RdpAxHost::captureThumbnailBase64() const {
+  if (!isConnected() || !wrapHwnd_ || !IsWindowVisible(wrapHwnd_) || IsIconic(GetAncestor(wrapHwnd_, GA_ROOT))) return {};
+  RECT rc{};
+  if (!GetClientRect(wrapHwnd_, &rc) || rc.right <= 0 || rc.bottom <= 0) return {};
+  constexpr int width = 256, height = 144;
+  HDC source = GetDC(wrapHwnd_);
+  if (!source) return {};
+  HDC target = CreateCompatibleDC(source);
+  BITMAPINFO info{};
+  info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  info.bmiHeader.biWidth = width;
+  info.bmiHeader.biHeight = -height;
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 32;
+  info.bmiHeader.biCompression = BI_RGB;
+  void* pixels = nullptr;
+  HBITMAP bitmap = target ? CreateDIBSection(source, &info, DIB_RGB_COLORS, &pixels, nullptr, 0) : nullptr;
+  std::string encoded;
+  if (bitmap && pixels) {
+    std::memset(pixels, 0, width * height * 4);
+    HGDIOBJ previous = SelectObject(target, bitmap);
+    SetStretchBltMode(target, HALFTONE);
+    if (StretchBlt(target, 0, 0, width, height, source, 0, 0, rc.right, rc.bottom, SRCCOPY)) {
+      GdiFlush();
+      const auto* data = static_cast<const unsigned char*>(pixels);
+      bool hasContent = false;
+      for (int i = 0; i < width * height * 4; i += 4) {
+        if (data[i] || data[i + 1] || data[i + 2]) { hasContent = true; break; }
+      }
+      if (hasContent) {
+        static constexpr char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        constexpr size_t size = width * height * 4;
+        encoded.reserve((size + 2) / 3 * 4);
+        for (size_t i = 0; i < size; i += 3) {
+          unsigned int value = static_cast<unsigned int>(data[i]) << 16;
+          if (i + 1 < size) value |= static_cast<unsigned int>(data[i + 1]) << 8;
+          if (i + 2 < size) value |= data[i + 2];
+          encoded.push_back(alphabet[(value >> 18) & 63]);
+          encoded.push_back(alphabet[(value >> 12) & 63]);
+          encoded.push_back(i + 1 < size ? alphabet[(value >> 6) & 63] : '=');
+          encoded.push_back(i + 2 < size ? alphabet[value & 63] : '=');
+        }
+      }
+    }
+    SelectObject(target, previous);
+  }
+  if (bitmap) DeleteObject(bitmap);
+  if (target) DeleteDC(target);
+  ReleaseDC(wrapHwnd_, source);
+  return encoded;
+}
+
 namespace {
 
 using FnDwmRegisterThumbnail = HRESULT(WINAPI*)(HWND, HWND, PHTHUMBNAIL);
