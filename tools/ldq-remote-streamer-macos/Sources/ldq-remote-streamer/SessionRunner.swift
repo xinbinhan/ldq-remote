@@ -286,7 +286,7 @@ final class StreamServerRuntime {
                     extend: curCfg.extendDisplay, hasPhysical: !physDisplays.isEmpty)
                 let physicalPrivacy = curCfg.privacyScreen && !curCfg.extendDisplay && !physDisplays.isEmpty
                     && !lockedOrPreLogin && self.sessionMode != .loginWindow
-                if physicalPrivacy { state.physicalCurtain.updatePhysical(enabled: true) }
+                if physicalPrivacy { state.physicalCurtain.updatePhysical(enabled: true, excludingDisplayID: currentVirtualID) }
                 if !physicalPrivacy { state.physicalCurtain.updatePhysical(enabled: false) }
 
                 var targetDisplayID: CGDirectDisplayID?
@@ -421,7 +421,7 @@ final class StreamServerRuntime {
                 }
 
                 if physicalPrivacy {
-                    state.physicalCurtain.updatePhysical(enabled: true)
+                    state.physicalCurtain.updatePhysical(enabled: true, excludingDisplayID: wantVirtual ? (targetDisplayID ?? 0) : 0)
                     guard state.physicalCurtain.waitForPhysicalCoverage() else {
                         throw NSError(domain: "BBPrivacyCapture", code: 4,
                             userInfo: [NSLocalizedDescriptionKey: "隐私遮罩未就绪，未开始传输桌面"])
@@ -849,9 +849,20 @@ final class StreamServerRuntime {
             if needInputBlock {
                 if state.vddManager.currentDisplayID != 0 {
                     state.vddManager.updateInputAndPrivacyGuards(
-                        blockHostInput: curCfg.blockHostInput,
+                        blockHostInput: curCfg.blockHostInput || curCfg.privacyScreen,
                         extendDisplay: curCfg.extendDisplay,
-                        privacyScreen: curCfg.privacyScreen)
+                        privacyScreen: false)
+                    if curCfg.privacyScreen && !startedLocked && !curCfg.extendDisplay {
+                        state.physicalCurtain.updatePhysical(enabled: true,
+                            excludingDisplayID: state.vddManager.currentDisplayID)
+                        state.vddManager.inputGuard.configure(blockLocalInput: true,
+                            confineToVirtualBoundsPts: curGeom?.boundsPts,
+                            onEmergencyPanic: { [weak state] in
+                                state?.physicalCurtain.close()
+                                state?.vddManager.inputGuard.stop()
+                                state?.requestStop()
+                            })
+                    }
                 } else {
                     let privacy = curCfg.privacyScreen && !startedLocked
                     state.vddManager.inputGuard.configure(

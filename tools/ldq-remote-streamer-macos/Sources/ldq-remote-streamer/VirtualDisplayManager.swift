@@ -243,12 +243,12 @@ final class PrivacyCurtainController {
         }
     }
 
-    func updatePhysical(enabled: Bool) {
+    func updatePhysical(enabled: Bool, excludingDisplayID: CGDirectDisplayID = 0) {
         let work = { [self] in
             if !enabled { closeAllOnMain(); return }
-            if physicalCapture && !curtainWindows.isEmpty { return }
+            if physicalCapture && !curtainWindows.isEmpty && virtualDisplayID == excludingDisplayID { return }
             physicalCapture = true
-            virtualDisplayID = 0
+            virtualDisplayID = excludingDisplayID
             ensureAccessoryAppInitializedOnMain()
             ensureObserverOnMain()
             rebuildCurtainsOnMain()
@@ -261,7 +261,7 @@ final class PrivacyCurtainController {
         let work = { [self] () -> Bool in
             guard physicalCapture else { return false }
             func covered() -> Bool {
-                let physical = MacVirtualDisplayManager.activePhysicalDisplayIDs()
+                let physical = MacVirtualDisplayManager.activePhysicalDisplayIDs(excluding: virtualDisplayID)
                 guard !physical.isEmpty,
                       let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return false }
                 let numbers = Set(curtainWindows.map { $0.windowNumber })
@@ -277,7 +277,7 @@ final class PrivacyCurtainController {
             if covered() { return true }
             let physicalFrames = NSScreen.screens.filter { screen in
                 guard let n = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return false }
-                return CGDisplayVendorNumber(n.uint32Value) != DisplayTopologyPolicy.virtualVendorID
+                return n.uint32Value != virtualDisplayID && CGDisplayVendorNumber(n.uint32Value) != DisplayTopologyPolicy.virtualVendorID
             }.map { $0.frame }
             // Do not replace newly ordered windows on every poll: that can continually
             // reset WindowServer visibility while the first privacy frame is committing.

@@ -316,7 +316,8 @@ class RemoteSessionActivity : ComponentActivity() {
   private var viewerViewportWidth = 0
   private var viewerViewportHeight = 0
   private val applyViewportRunnable = Runnable {
-    if (::session.isInitialized && ::profile.isInitialized && profile.isMacOsHost && !extendUiState.value.enabled) {
+    if (!isFinishing && !isDestroyed && ::session.isInitialized && ::profile.isInitialized
+      && profile.isMacOsHost && !extendUiState.value.enabled && !RemoteSessionCoordinator.isFloatingMode.value) {
       val current = engine.sessionState.value as? RdpSessionState.Connected
       val (w, h) = viewerStreamDimensions(profile)
       if (current != null && (current.width != w || current.height != h)) sendDirectStreamSettings(profile)
@@ -1379,10 +1380,11 @@ class RemoteSessionActivity : ComponentActivity() {
       runCatching { profileRepository.upsertProfile(updated) }
         .onFailure { err -> Log.w("RemoteSessionActivity", "persist profile failed: ${err.message}") }
     }
+    val (expectedStreamWidth, expectedStreamHeight) = viewerStreamDimensions(updated)
     val streamResolutionMismatch = hasLiveStreamResolutionMismatch(
       sessionState = curSession,
-      targetWidth = updated.width,
-      targetHeight = updated.height,
+      targetWidth = expectedStreamWidth,
+      targetHeight = expectedStreamHeight,
     )
     val streamParamsChanged =
       updated.width != prevProfile.width ||
@@ -1679,6 +1681,8 @@ private fun RemoteSessionScreen(
   var panelPage by remember { mutableStateOf(ControlPanelPage.HOME) }
   var expandResPicker by remember { mutableStateOf(false) }
   var expandScalePicker by remember { mutableStateOf(false) }
+  var canvasViewportWidth by remember { mutableIntStateOf(0) }
+  var canvasViewportHeight by remember { mutableIntStateOf(0) }
   var expandProtocolConfig by remember { mutableStateOf(false) }
   var expandPortForward by remember { mutableStateOf(false) }
   var networkInlineNotice by remember { mutableStateOf<String?>(null) }
@@ -2027,7 +2031,10 @@ private fun RemoteSessionScreen(
     }
 
     BoxWithConstraints(
-      modifier = Modifier.fillMaxSize(),
+      modifier = Modifier.fillMaxSize().onSizeChanged {
+        canvasViewportWidth = it.width
+        canvasViewportHeight = it.height
+      },
       contentAlignment = Alignment.Center,
     ) {
       val containerW = maxWidth.value.coerceAtLeast(1f)
@@ -2606,13 +2613,16 @@ private fun RemoteSessionScreen(
         tunnelToken = profile.tunnelToken,
       )
       val hasCredsIfRdp = sessionSaveBlocker == null
+      val expectedStreamSize = if (profile.isMacOsHost && canvasViewportWidth > 0 && canvasViewportHeight > 0) {
+        DeviceDisplayResolver.fitStreamToViewport(pendingWidth, pendingHeight, canvasViewportWidth, canvasViewportHeight)
+      } else pendingWidth to pendingHeight
       val liveResolutionMismatch =
         pendingProtocol == SessionProtocol.DIRECT_STREAM &&
-          pendingVirtualDisplay &&
+          (profile.isMacOsHost || pendingVirtualDisplay) &&
           hasLiveStreamResolutionMismatch(
             sessionState = sessionState,
-            targetWidth = pendingWidth,
-            targetHeight = pendingHeight,
+            targetWidth = expectedStreamSize.first,
+            targetHeight = expectedStreamSize.second,
           )
       val hasPendingChanges = needReconnect ||
         liveResolutionMismatch ||
@@ -2942,10 +2952,12 @@ private fun RemoteSessionScreen(
                       border = BorderStroke(1.dp, HairlineBorder),
                     ) {
                       Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
-                        val connectedRes = (sessionState as? RdpSessionState.Connected)?.takeIf { liveResolutionMismatch }
+                        val connectedRes = (sessionState as? RdpSessionState.Connected)?.takeIf { profile.isMacOsHost || liveResolutionMismatch }
                         PanelNavRow(
                           title = if (profile.isMacOsHost) "串流清晰度" else "分辨率",
-                          value = if (connectedRes != null) {
+                          value = if (profile.isMacOsHost && connectedRes != null) {
+                            "当前 ${connectedRes.width}×${connectedRes.height}"
+                          } else if (connectedRes != null) {
                             "${pendingWidth}×$pendingHeight (当前 ${connectedRes.width}×${connectedRes.height})"
                           } else {
                             "${pendingWidth}×$pendingHeight"
