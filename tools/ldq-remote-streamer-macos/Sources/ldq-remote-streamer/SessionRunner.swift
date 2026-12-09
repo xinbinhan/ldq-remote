@@ -280,6 +280,7 @@ final class StreamServerRuntime {
                     useVirtual: curCfg.useVirtualDisplay, privacy: curCfg.privacyScreen,
                     extend: curCfg.extendDisplay, hasPhysical: !physDisplays.isEmpty)
                 let physicalPrivacy = curCfg.privacyScreen && !wantVirtual && !lockedOrPreLogin && self.sessionMode != .loginWindow
+                if physicalPrivacy { state.physicalCurtain.updatePhysical(enabled: true) }
                 if wantVirtual || !physicalPrivacy { state.physicalCurtain.updatePhysical(enabled: false) }
 
                 var targetDisplayID: CGDirectDisplayID?
@@ -315,7 +316,11 @@ final class StreamServerRuntime {
                         state.vddManager.deactivate()
                     }
                 } else {
-                    state.vddManager.deactivate()
+                    // With physical privacy active, an inactive VDD must not stop the shared
+                    // input guard during capture reinitialization or display-mode changes.
+                    if !physicalPrivacy || state.vddManager.currentDisplayID != 0 {
+                        state.vddManager.deactivate()
+                    }
                     let physicalIDs = MacVirtualDisplayManager.activePhysicalDisplayIDs()
                     targetDisplayID = DisplayMath.resolvePhysicalDisplay(
                         displayIDs: physicalIDs, currentID: previousDisplayID,
@@ -328,9 +333,13 @@ final class StreamServerRuntime {
                         fputs("[session] switching physical display to \(targetDisplayID)\n", stderr)
                     }
                     state.vddManager.inputGuard.configure(
-                        blockLocalInput: !lockedOrPreLogin && curCfg.blockHostInput,
-                        confineToVirtualBoundsPts: nil,
-                        onEmergencyPanic: {}
+                        blockLocalInput: !lockedOrPreLogin && (curCfg.blockHostInput || physicalPrivacy),
+                        confineToVirtualBoundsPts: physicalPrivacy ? targetDisplayID.map { CGDisplayBounds($0) } : nil,
+                        onEmergencyPanic: { [weak state] in
+                            state?.physicalCurtain.close()
+                            state?.vddManager.inputGuard.stop()
+                            state?.requestStop()
+                        }
                     )
                 }
 
@@ -415,6 +424,7 @@ final class StreamServerRuntime {
                         onEmergencyPanic: { [weak state] in
                             state?.physicalCurtain.close()
                             state?.vddManager.inputGuard.stop()
+                            state?.requestStop()
                         })
                 }
 
