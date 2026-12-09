@@ -20,7 +20,7 @@ concurrency:
 jobs:
   macos:
     if: inputs.target != 'windows'
-    runs-on: ${{ inputs.target == 'macos26' && 'macos-26' || 'macos-15' }}
+    runs-on: ${{ inputs.target == 'macos26' && 'macos-26-intel' || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
       - name: Test display selection and shared protocol
