@@ -297,6 +297,14 @@ final class PrivacyCurtainController {
             if refreshPhysicalAndVerifyCoverage() { return true }
             Thread.sleep(forTimeInterval: 0.05)
         }
+        let diagnostic = { [self] in
+            let screens = NSScreen.screens.map { "\($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] ?? "?"):\($0.frame)" }
+            let masks = curtainWindows.map { "\($0.windowNumber):\($0.frame):visible=\($0.isVisible):alpha=\($0.alphaValue)" }
+            return "excluded=\(virtualDisplayID) screens=\(screens) masks=\(masks)"
+        }
+        let detail = Thread.isMainThread ? diagnostic() : DispatchQueue.main.sync(execute: diagnostic)
+        fputs("[privacy] coverage timeout: \(detail)\n", stderr)
+        fflush(stderr)
         return false
     }
 
