@@ -17,7 +17,9 @@ std::string RdpAxHost::captureThumbnailBase64() const {
   RECT rc{};
   if (!GetClientRect(wrapHwnd_, &rc) || rc.right <= 0 || rc.bottom <= 0) return {};
   constexpr int width = 256, height = 144;
-  HDC source = GetDC(wrapHwnd_);
+  // The wrapper uses WS_CLIPCHILDREN. A normal GetDC would clip away the
+  // ActiveX surface itself, producing an empty preview.
+  HDC source = GetDCEx(wrapHwnd_, nullptr, DCX_CACHE | DCX_PARENTCLIP);
   if (!source) return {};
   HDC target = CreateCompatibleDC(source);
   BITMAPINFO info{};
@@ -34,7 +36,15 @@ std::string RdpAxHost::captureThumbnailBase64() const {
     std::memset(pixels, 0, width * height * 4);
     HGDIOBJ previous = SelectObject(target, bitmap);
     SetStretchBltMode(target, HALFTONE);
-    if (StretchBlt(target, 0, 0, width, height, source, 0, 0, rc.right, rc.bottom, SRCCOPY)) {
+    bool captured = false;
+    IViewObject* view = nullptr;
+    if (oleObj_ && SUCCEEDED(oleObj_->QueryInterface(IID_IViewObject, reinterpret_cast<void**>(&view)))) {
+      RECTL bounds{0, 0, width, height};
+      captured = SUCCEEDED(view->Draw(DVASPECT_CONTENT, -1, nullptr, nullptr, nullptr, target, &bounds, nullptr, nullptr, 0));
+      view->Release();
+    }
+    if (!captured) captured = StretchBlt(target, 0, 0, width, height, source, 0, 0, rc.right, rc.bottom, SRCCOPY) != FALSE;
+    if (captured) {
       GdiFlush();
       const auto* data = static_cast<const unsigned char*>(pixels);
       bool hasContent = false;
