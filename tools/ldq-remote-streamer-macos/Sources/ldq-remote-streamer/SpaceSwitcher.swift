@@ -48,26 +48,34 @@ final class SpaceSwitcher {
                                   x: UInt16(max(0, geometry.streamWidth / 2)),
                                   y: UInt16(max(0, geometry.streamHeight / 2)))
             guard let initial = snapshot(displayID: geometry.displayID) else {
-                if !isCancelled { input.pressKey(keyCode: 124, flags: .maskControl) }
+                if !isCancelled { input.sendSpaceShortcut(direction: 1) }
                 fputs("[spaces] 空间列表不可用，已发送 Control+Right\n", stderr)
                 return
             }
+            fputs("[spaces] display=\(geometry.displayID) current=\(initial.current) ordered=\(initial.ids) source=HIDSystemState\n", stderr)
             let steps = SpaceSwitchPolicy.nextSteps(spaceIDs: initial.ids, currentID: initial.current)
+            guard !steps.isEmpty else {
+                fputs("[spaces] 当前显示器没有其他可切换的桌面/全屏空间\n", stderr)
+                return
+            }
             for direction in steps {
                 guard !isCancelled, let before = snapshot(displayID: geometry.displayID),
                       let index = before.ids.firstIndex(of: before.current) else { return }
                 let targetIndex = index + direction
                 guard before.ids.indices.contains(targetIndex) else { return }
                 let target = before.ids[targetIndex]
-                input.pressKey(keyCode: direction > 0 ? 124 : 123, flags: .maskControl)
+                guard input.sendSpaceShortcut(direction: direction) else {
+                    fputs("[spaces] 无法创建硬件键盘事件\n", stderr)
+                    return
+                }
                 var arrived = false
                 // Wait for each native animation before issuing the next step of a wrap.
-                for _ in 0..<30 {
+                for _ in 0..<60 {
                     guard !isCancelled else { return }
                     Thread.sleep(forTimeInterval: 0.05)
                     if snapshot(displayID: geometry.displayID)?.current == target {
                         arrived = true
-                        Thread.sleep(forTimeInterval: 0.25)
+                        Thread.sleep(forTimeInterval: 0.6)
                         break
                     }
                 }
@@ -85,14 +93,14 @@ final class SpaceSwitcher {
               let connectionSymbol = dlsym(skyLight, "CGSMainConnectionID"),
               let spacesSymbol = dlsym(skyLight, "CGSCopyManagedDisplaySpaces") else { return nil }
         typealias Connection = @convention(c) () -> Int32
-        typealias CopySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
+        typealias CopySpaces = @convention(c) (Int32, CFString?) -> Unmanaged<CFArray>?
         let connection = unsafeBitCast(connectionSymbol, to: Connection.self)()
-        guard let array = unsafeBitCast(spacesSymbol, to: CopySpaces.self)(connection)?.takeRetainedValue() else { return nil }
+        guard let array = unsafeBitCast(spacesSymbol, to: CopySpaces.self)(connection, nil)?.takeRetainedValue() else { return nil }
         let groups = (array as NSArray).compactMap { $0 as? NSDictionary }
         let uuid = CGDisplayCreateUUIDFromDisplayID(displayID).map {
             CFUUIDCreateString(nil, $0.takeRetainedValue()) as String
         }
-        let group = groups.first { ($0["Display Identifier"] as? String) == uuid }
+        let group = groups.first { ($0["Display Identifier"] as? String)?.uppercased() == uuid?.uppercased() }
             ?? groups.first { ($0["Display Identifier"] as? String) == "Main" }
         guard let group, let current = group["Current Space"] as? NSDictionary,
               let currentID = (current["ManagedSpaceID"] as? NSNumber)?.uint64Value

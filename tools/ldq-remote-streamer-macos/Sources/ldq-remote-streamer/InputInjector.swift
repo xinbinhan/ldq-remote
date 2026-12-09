@@ -459,6 +459,16 @@ final class InputInjector {
         }
     }
 
+    @discardableResult
+    func sendSpaceShortcut(direction: Int) -> Bool {
+        guard let events = MacSpaceShortcut.events(direction: direction) else { return false }
+        for event in events {
+            postTagged(event)
+            usleep(20_000)
+        }
+        return true
+    }
+
     func pressKey(keyCode: CGKeyCode, flags: CGEventFlags = [], holdUs: useconds_t = 15_000) {
         if let down = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true) {
             down.flags = flags

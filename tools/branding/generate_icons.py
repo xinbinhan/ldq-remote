@@ -1,6 +1,6 @@
 """Convert supplied artwork to platform icon formats. Requires Pillow."""
 from pathlib import Path
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).with_name("app-icon.png")
@@ -14,8 +14,27 @@ def png(path, size):
 
 for path in ("tools/ldq-remote/assets/ldq-remote.ico", "tools/ldq-remote-viewer/ldq-remote-viewer.ico"):
     im.resize((256, 256), resample).save(ROOT / path, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+# macOS expects an inset rounded tile with transparent padding. Opaque full-canvas
+# artwork gets an extra system mask/bezel; baking a black matte into alpha also
+# produces dark fringes. Define the tile geometry here, without editing the mark.
+def macos_icon():
+    size, supersample = 1024, 4
+    inset, radius = 100, 184
+    canvas = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    canvas.paste(im.resize((size - 2 * inset, size - 2 * inset), resample), (inset, inset))
+    alpha = Image.new("L", (size * supersample, size * supersample), 0)
+    ImageDraw.Draw(alpha).rounded_rectangle(
+        (inset * supersample, inset * supersample,
+         (size - inset) * supersample - 1, (size - inset) * supersample - 1),
+        radius=radius * supersample, fill=255,
+    )
+    canvas.putalpha(alpha.resize((size, size), resample))
+    return canvas
+
+mac_icon = macos_icon()
+mac_icon.save(ROOT / "tools/branding/macos-app-icon.png")
 for path in ("tools/ldq-remote/assets/appicon.icns", "tools/ldq-remote-streamer-macos/Support/viewericon.icns"):
-    im.resize((1024, 1024), resample).save(ROOT / path)
+    mac_icon.save(ROOT / path)
 png("tools/ldq-remote/frontend/icon.png", 512)
 png("tools/ldq-remote/assets/ldq-remote-32.png", 32)
 

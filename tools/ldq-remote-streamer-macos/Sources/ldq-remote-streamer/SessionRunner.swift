@@ -642,6 +642,7 @@ final class StreamServerRuntime {
                 case MsgType.specialAction.rawValue:
                     if let act = body.first {
                         if act == SpecialAction.nextSpace {
+                            fputs("[spaces] 收到切换空间指令 (mode=\(self.sessionMode) display=\(geom?.displayID ?? 0))\n", stderr)
                             if self.sessionMode != .loginWindow {
                                 state.lock.lock()
                                 let needsPhysical = state.cfg.useVirtualDisplay || geom == nil
