@@ -1336,11 +1336,9 @@ private fun HeaderBar(
             overflow = TextOverflow.Ellipsis,
           )
         }
-    }
-
+      }
     }
     val actions: @Composable () -> Unit = {
-
       Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -2005,8 +2005,12 @@ final class ViewerHudController: NSObject {
                     self?.setTransientStatusNotice("已同步本地剪贴板到远程主机", duration: 4.0)
                 }
                 let switchBtn = CallbackButton.pill("切换屏幕", palette: palette, isActionChip: true, fontSize: 11.5, minHeight: 32) { [weak self] in
-                    self?.delegate?.hudDidRequestSpecialAction(SpecialAction.nextSpace)
-                    self?.showToast("正在切换桌面 / 全屏应用")
+                    guard let self else { return }
+                    self.config.useVirtualDisplay = false
+                    self.config.privacyScreen = false
+                    self.delegate?.hudDidUpdateConfig(self.config, sendToRemote: true, saveToBridge: true)
+                    self.delegate?.hudDidRequestSpecialAction(SpecialAction.nextSpace)
+                    self.showToast("正在切换实体屏的桌面 / 全屏应用")
                 }
                 row.distribution = .fillProportionally
                 [cmdBtn, clipBtn, switchBtn].forEach {

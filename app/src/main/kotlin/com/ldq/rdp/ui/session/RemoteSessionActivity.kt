@@ -826,7 +826,10 @@ class RemoteSessionActivity : ComponentActivity() {
           onSendWinKey = { if (!isEffectiveViewOnly()) engine.sendWinKeyTap() },
           onSendCtrlAltDel = { if (!isEffectiveViewOnly()) engine.sendCtrlAltDel() },
           onSwitchRemoteSpace = {
-            if (!isEffectiveViewOnly() && currentProfile.isMacOsHost) engine.switchRemoteSpace()
+            if (!isEffectiveViewOnly() && currentProfile.isMacOsHost && !session.isExtendMode) {
+              applyProfileSettings(currentProfile.copy(useVirtualDisplay = false, privacyScreen = false), false)
+              engine.switchRemoteSpace()
+            }
           },
           onSwitchRemoteDisplay = {
             if (!isEffectiveViewOnly() && !session.isExtendMode && currentProfile.isMacOsHost) {
@@ -2836,7 +2839,7 @@ private fun RemoteSessionScreen(
                         if (profile.isMacOsHost) {
                           PanelActionChip(label = "Cmd 键", enabled = !viewOnly, onClick = onSendWinKey, modifier = Modifier.weight(1f))
                           PanelActionChip(label = "同步剪贴板", onClick = onSyncClipboard, modifier = Modifier.weight(1f))
-                          PanelActionChip(label = "切换屏幕", enabled = !viewOnly, onClick = onSwitchRemoteSpace, modifier = Modifier.weight(1f))
+                          PanelActionChip(label = "切换屏幕", enabled = !viewOnly && !extendState.enabled, onClick = onSwitchRemoteSpace, modifier = Modifier.weight(1f))
                         } else {
                           PanelActionChip(label = "Win 键", enabled = !viewOnly, onClick = onSendWinKey, modifier = Modifier.weight(0.9f))
                           PanelActionChip(label = "Ctrl+Alt+Del", enabled = !viewOnly, onClick = onSendCtrlAltDel, modifier = Modifier.weight(1.25f))

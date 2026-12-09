@@ -40,6 +40,7 @@ private final class ActiveSessionContext {
     var activeGeometry: DisplayGeometryInfo?
     var selectedPhysicalDisplayID: CGDirectDisplayID?
     var switchPhysicalDisplayRequested = false
+    var switchSpaceAfterCapture = false
     var startedLockedOrPreLogin = false
     var startedWithFallbackCanvas = false
     var lastCursorRefHeightPx: UInt16 = 0
@@ -479,7 +480,10 @@ final class StreamServerRuntime {
                     state.capturer = cap
                     state.startedLockedOrPreLogin = lockedOrPreLogin
                     state.startedWithFallbackCanvas = false
+                    let switchSpace = state.switchSpaceAfterCapture
+                    state.switchSpaceAfterCapture = false
                     state.lock.unlock()
+                    if switchSpace { spaceSwitcher.next(geometry: geom) }
 
                     fputs("[session] ScreenCaptureKit started: display=\(geom.pixelWidth)x\(geom.pixelHeight) stream=\(geom.streamWidth)x\(geom.streamHeight) @\(curCfg.fps)fps hevc=\(curCfg.preferHEVC) audio=\(curCfg.redirectAudio && self.sessionMode != .loginWindow) lockedOrPreLogin=\(lockedOrPreLogin)\n", stdout)
                     fflush(stdout)
@@ -638,7 +642,20 @@ final class StreamServerRuntime {
                 case MsgType.specialAction.rawValue:
                     if let act = body.first {
                         if act == SpecialAction.nextSpace {
-                            if self.sessionMode != .loginWindow, let geom { spaceSwitcher.next(geometry: geom) }
+                            if self.sessionMode != .loginWindow {
+                                state.lock.lock()
+                                let needsPhysical = state.cfg.useVirtualDisplay || geom == nil
+                                    || (geom.map { CGDisplayVendorNumber($0.displayID) == DisplayTopologyPolicy.virtualVendorID } ?? false)
+                                if !state.cfg.extendDisplay && needsPhysical {
+                                    state.cfg.useVirtualDisplay = false
+                                    state.cfg.privacyScreen = false
+                                    state.switchSpaceAfterCapture = true
+                                    state.configDirty = true
+                                }
+                                let canSwitchNow = !state.cfg.extendDisplay && !needsPhysical
+                                state.lock.unlock()
+                                if canSwitchNow, let geom { spaceSwitcher.next(geometry: geom) }
+                            }
                         } else if act == SpecialAction.nextPhysicalDisplay {
                             state.lock.lock()
                             if !state.cfg.extendDisplay && self.sessionMode != .loginWindow {

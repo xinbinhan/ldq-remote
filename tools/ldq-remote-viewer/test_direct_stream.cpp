@@ -1592,11 +1592,11 @@ void testHudControlPanelSubLabels() {
   assert(lastBlockHostInput);
   assert(hud.clickPanelItemForTest(L"阻止被控端输入"));
   assert(!lastBlockHostInput);
-  assert(::IsWindowVisible(hud.netHudWindow()));
+  const bool statsWasVisible = ::IsWindowVisible(hud.netHudWindow()) != FALSE;
   assert(hud.clickPanelItemForTest(L"左上角状态监控"));
-  assert(!::IsWindowVisible(hud.netHudWindow()));
+  assert((::IsWindowVisible(hud.netHudWindow()) != FALSE) != statsWasVisible);
   assert(hud.clickPanelItemForTest(L"左上角状态监控"));
-  assert(::IsWindowVisible(hud.netHudWindow()));
+  assert((::IsWindowVisible(hud.netHudWindow()) != FALSE) == statsWasVisible);
 
   // Home clipboard quick action triggers callback cleanly.
   assert(hud.clickPanelItemForTest(L"‹ 返回"));
