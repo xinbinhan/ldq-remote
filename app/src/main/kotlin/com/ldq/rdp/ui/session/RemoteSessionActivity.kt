@@ -74,6 +74,7 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -82,6 +83,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -2239,13 +2241,15 @@ private fun RemoteSessionScreen(
       }
 
       Box(
-        modifier = fittedModifier.graphicsLayer {
-          val liveBasePan = if (snapBaseOnFirstFrame) desiredRestingPanPx else panAnimatable.value
-          scaleX = phoneTransform.scale
-          scaleY = phoneTransform.scale
-          translationX = phoneTransform.x
-          translationY = phoneTransform.y - (liveBasePan * effectiveImeProgress).coerceAtLeast(0f)
-        },
+        // Measure the actual Android SurfaceView/cursor at the enlarged size. AndroidView's
+        // MotionEvent interop translates coordinates but must not rely on a parent scale matrix.
+        modifier = fittedModifier.wrapContentSize(unbounded = true)
+          .requiredSize((fittedWidth * phoneTransform.scale).dp, (fittedHeight * phoneTransform.scale).dp)
+          .graphicsLayer {
+            val liveBasePan = if (snapBaseOnFirstFrame) desiredRestingPanPx else panAnimatable.value
+            translationX = phoneTransform.x
+            translationY = phoneTransform.y - (liveBasePan * effectiveImeProgress).coerceAtLeast(0f)
+          },
       ) {
         key(profile.sessionProtocol, renderSurfaceResetEpoch) {
           AndroidView(
