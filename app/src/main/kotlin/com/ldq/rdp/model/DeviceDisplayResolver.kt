@@ -37,6 +37,16 @@ object DeviceDisplayResolver {
     val height: Int,
   )
 
+  // Physical-screen mirroring cannot reflow the host desktop; only virtual desktops can.
+  fun adaptsToViewer(profile: ConnectionProfile): Boolean =
+    profile.sessionProtocol == SessionProtocol.RDP || profile.isMacOsHost || profile.useVirtualDisplay
+
+  fun viewerDimensions(profile: ConnectionProfile, viewportWidth: Int, viewportHeight: Int,
+    extendDisplay: Boolean = false): Pair<Int, Int> =
+    if (!extendDisplay && adaptsToViewer(profile) && viewportWidth > 0 && viewportHeight > 0) {
+      fitStreamToViewport(profile.width, profile.height, viewportWidth, viewportHeight)
+    } else profile.width to profile.height
+
   fun detectLandscapeResolution(context: Context): Pair<Int, Int> {
     val raw = queryPhysicalOrWindowSize(context)
     return normalizeLandscapeNativeSize(raw.first, raw.second)

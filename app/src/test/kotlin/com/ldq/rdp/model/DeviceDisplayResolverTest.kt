@@ -6,6 +6,21 @@ import org.junit.Test
 
 class DeviceDisplayResolverTest {
   @Test
+  fun `Windows RDP and virtual stream adapt to rotation while physical mirror and extend retain their sizes`() {
+    val rdp = ConnectionProfile(name = "Windows", host = "127.0.0.1", width = 2480, height = 2200, useVirtualDisplay = false,
+      sessionProtocol = SessionProtocol.RDP)
+    assertEquals(2480 to 2200, DeviceDisplayResolver.viewerDimensions(rdp, 2480, 2200))
+    assertEquals(2200 to 2480, DeviceDisplayResolver.viewerDimensions(rdp, 2200, 2480))
+    val stream = rdp.copy(sessionProtocol = SessionProtocol.DIRECT_STREAM, useVirtualDisplay = true)
+    assertEquals(2200 to 2480, DeviceDisplayResolver.viewerDimensions(stream, 2200, 2480))
+    assertEquals(2480 to 2200, DeviceDisplayResolver.viewerDimensions(stream.copy(useVirtualDisplay = false), 2200, 2480))
+    assertEquals(2480 to 2200, DeviceDisplayResolver.viewerDimensions(stream, 2200, 2480, extendDisplay = true))
+    assertEquals(2480 to 2200, DeviceDisplayResolver.viewerDimensions(rdp, 0, 0))
+    val cover = DeviceDisplayResolver.viewerDimensions(rdp, 1080, 2520)
+    assertTrue(kotlin.math.abs(cover.first.toDouble() / cover.second - 1080.0 / 2520) < 0.003)
+  }
+
+  @Test
   fun `foldable inner screen retains exact native dimensions in both orientations`() {
     assertEquals(2480 to 2200, DeviceDisplayResolver.normalizeLandscapeNativeSize(2480, 2200))
     assertEquals(2480 to 2200, DeviceDisplayResolver.normalizeStreamDimensions(2480, 2200))

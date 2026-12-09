@@ -315,13 +315,29 @@ class RemoteSessionActivity : ComponentActivity() {
   private val mainHandler = Handler(Looper.getMainLooper())
   private var viewerViewportWidth = 0
   private var viewerViewportHeight = 0
-  private val applyViewportRunnable = Runnable {
+  private var viewportReconnectTarget: Pair<Int, Int>? = null
+  private var viewportResizeRetries = 0
+  private val applyViewportRunnable = object : Runnable {
+    override fun run() {
     if (!isFinishing && !isDestroyed && ::session.isInitialized && ::profile.isInitialized
-      && profile.isMacOsHost && !extendUiState.value.enabled && !RemoteSessionCoordinator.isFloatingMode.value) {
+      && DeviceDisplayResolver.adaptsToViewer(profile) && !extendUiState.value.enabled && !RemoteSessionCoordinator.isFloatingMode.value) {
       val current = engine.sessionState.value as? RdpSessionState.Connected
       val (w, h) = viewerStreamDimensions(profile)
-      if (current != null && (current.width != w || current.height != h)) sendDirectStreamSettings(profile)
+      if (current != null && (current.width != w || current.height != h)) {
+        if (profile.sessionProtocol == SessionProtocol.DIRECT_STREAM) sendDirectStreamSettings(profile)
+        else if (!engine.updateRdpDisplayLayout(w, h)) {
+          // DisplayControl may become ready shortly after the connection callback.
+          if (viewportResizeRetries++ < 4) mainHandler.postDelayed(this, 500L)
+          else if (viewportReconnectTarget != (w to h)) {
+            viewportReconnectTarget = w to h
+            viewportResizeRetries = 0
+            engine.disconnect(lockRemoteIfEnabled = false)
+            engine.connect(profile)
+          }
+        } else viewportResizeRetries = 0
+      }
     }
+  }
   }
   private val bridgeDismissRunnable = Runnable {
     RemoteSessionCoordinator.dismissFullscreenTransitionBridge()
@@ -607,6 +623,7 @@ class RemoteSessionActivity : ComponentActivity() {
             viewerViewportWidth = w
             viewerViewportHeight = h
             engine.setViewerViewport(w, h)
+            viewportResizeRetries = 0
             mainHandler.removeCallbacks(applyViewportRunnable)
             mainHandler.postDelayed(applyViewportRunnable, 250L)
           },
@@ -1426,9 +1443,9 @@ class RemoteSessionActivity : ComponentActivity() {
           sendDirectStreamSettings(updated)
         }
       } else {
-        val resolutionChanged = updated.width != prevProfile.width || updated.height != prevProfile.height
-        if (resolutionChanged && !engine.updateRdpDisplayLayout(updated.width, updated.height)) {
-          engine.disconnect()
+        val resolutionChanged = updated.width != prevProfile.width || updated.height != prevProfile.height || streamResolutionMismatch
+        if (resolutionChanged && !engine.updateRdpDisplayLayout(expectedStreamWidth, expectedStreamHeight)) {
+          engine.disconnect(lockRemoteIfEnabled = false)
           engine.connect(updated)
         } else {
           engine.updateBitrateCap(updated.targetBitrateMbps, updated.codecMode)
@@ -1438,9 +1455,7 @@ class RemoteSessionActivity : ComponentActivity() {
   }
 
   private fun viewerStreamDimensions(p: ConnectionProfile): Pair<Int, Int> =
-    if (p.isMacOsHost && viewerViewportWidth > 0 && viewerViewportHeight > 0 && !extendUiState.value.enabled) {
-      DeviceDisplayResolver.fitStreamToViewport(p.width, p.height, viewerViewportWidth, viewerViewportHeight)
-    } else p.width to p.height
+    DeviceDisplayResolver.viewerDimensions(p, viewerViewportWidth, viewerViewportHeight, extendUiState.value.enabled)
 
   private fun sendDirectStreamSettings(p: ConnectionProfile) {
     val (w, h) = viewerStreamDimensions(p)
@@ -2052,7 +2067,7 @@ private fun RemoteSessionScreen(
       val chPx = with(imeDensity) { maxHeight.toPx() }
       LaunchedEffect(cwPx.roundToInt(), chPx.roundToInt(), isConnected, profile.hostOs,
         profile.width, profile.height, isFloatingMode, imeVisible, extendState.enabled) {
-        if (profile.isMacOsHost && profile.sessionProtocol == SessionProtocol.DIRECT_STREAM
+        if (DeviceDisplayResolver.adaptsToViewer(profile)
           && !isFloatingMode && !imeVisible && !extendState.enabled) {
           onViewerViewportChanged(cwPx.roundToInt(), chPx.roundToInt())
         }
@@ -2614,9 +2629,9 @@ private fun RemoteSessionScreen(
         tunnelToken = profile.tunnelToken,
       )
       val hasCredsIfRdp = sessionSaveBlocker == null
-      val expectedStreamSize = if (profile.isMacOsHost && canvasViewportWidth > 0 && canvasViewportHeight > 0) {
-        DeviceDisplayResolver.fitStreamToViewport(pendingWidth, pendingHeight, canvasViewportWidth, canvasViewportHeight)
-      } else pendingWidth to pendingHeight
+      val expectedStreamSize = DeviceDisplayResolver.viewerDimensions(
+        profile.copy(width = pendingWidth, height = pendingHeight, sessionProtocol = pendingProtocol,
+          useVirtualDisplay = pendingVirtualDisplay), canvasViewportWidth, canvasViewportHeight, extendState.enabled)
       val liveResolutionMismatch =
         pendingProtocol == SessionProtocol.DIRECT_STREAM &&
           (profile.isMacOsHost || pendingVirtualDisplay) &&

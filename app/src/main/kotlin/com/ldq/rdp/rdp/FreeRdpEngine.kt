@@ -71,6 +71,12 @@ class FreeRdpEngine(
 
   private val bitmapLock = Any()
   private var desktopBitmap: Bitmap? = null
+  @Volatile private var viewerViewport: Pair<Int, Int>? = null
+
+  fun setViewerViewport(width: Int, height: Int) {
+    if (width > 0 && height > 0) viewerViewport = width to height
+  }
+
   private var desktopWidth: Int = 1920
   private var desktopHeight: Int = 1080
 
@@ -409,7 +415,12 @@ class FreeRdpEngine(
     LibFreeRDP.setForeground(inst, true)
     LibFreeRDP.setTargetBandwidthKbps(inst, connectProfile.targetBitrateMbps * 1000)
 
-    val args = buildFreeRdpArgs(connectProfile)
+    val viewport = viewerViewport
+    val (targetWidth, targetHeight) = DeviceDisplayResolver.viewerDimensions(
+      connectProfile, viewport?.first ?: 0, viewport?.second ?: 0)
+    desktopWidth = targetWidth
+    desktopHeight = targetHeight
+    val args = buildFreeRdpArgs(connectProfile.copy(width = targetWidth, height = targetHeight))
     if (!LibFreeRDP.parseArguments(inst, args)) {
       val err = LibFreeRDP.getLastErrorString(inst).ifBlank { "参数解析失败" }
       cleanupInstance()

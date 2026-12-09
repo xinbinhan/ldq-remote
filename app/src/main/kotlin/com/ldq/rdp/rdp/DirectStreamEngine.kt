@@ -503,7 +503,7 @@ class DirectStreamEngine(
         acquireLowLatencyWifiLock()
         socket = sock
         outStream = BufferedOutputStream(sock.getOutputStream(), 8192)
-        if (profile.isMacOsHost && !extendDisplayEnabled) {
+        if (DeviceDisplayResolver.adaptsToViewer(profile) && !extendDisplayEnabled) {
           // Give the initial layout a brief chance to report its size before HELLO,
           // rather than showing the saved 16:9 preset before the first resize message.
           for (attempt in 0 until 12) {
@@ -513,7 +513,7 @@ class DirectStreamEngine(
         }
         if (gen != ioGeneration.get()) { runCatching { sock.close() }; return@execute }
         val viewport = viewerViewport
-        val (resolvedW, resolvedH) = if (profile.isMacOsHost && !extendDisplayEnabled && viewport != null) {
+        val (resolvedW, resolvedH) = if (DeviceDisplayResolver.adaptsToViewer(profile) && !extendDisplayEnabled && viewport != null) {
           DeviceDisplayResolver.fitStreamToViewport(profile.width, profile.height, viewport.first, viewport.second)
         } else DeviceDisplayResolver.normalizeStreamDimensions(profile.width, profile.height, extendDisplayEnabled)
         streamWidth = resolvedW

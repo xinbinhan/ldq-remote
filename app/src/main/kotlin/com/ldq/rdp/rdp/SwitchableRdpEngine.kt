@@ -222,7 +222,10 @@ class SwitchableRdpEngine(
     return freeRdpEngine.updateDisplayLayout(width, height)
   }
 
-  fun setViewerViewport(width: Int, height: Int) = directStreamEngine.setViewerViewport(width, height)
+  fun setViewerViewport(width: Int, height: Int) {
+    directStreamEngine.setViewerViewport(width, height)
+    freeRdpEngine.setViewerViewport(width, height)
+  }
 
   fun updateDirectStreamConfig(
     width: Int,
