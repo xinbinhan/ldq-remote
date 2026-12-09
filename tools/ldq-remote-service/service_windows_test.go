@@ -174,7 +174,7 @@ func TestServiceConfigParsingAndAtomicPersistence(t *testing.T) {
 	fpA := "98F0DD3E29444364BC48EF28B4515334E33EDE8D3252EEF3C5B2900F98F45F04"
 	fpB := "FDE5918E77273FDF60D6B6E38A2E8F8AA529CEFD8E58AD8B62B58AA808C669A7"
 	cmdLine := fmt.Sprintf(
-		`"C:\Program Files\LDQ Remote\ldq-remote-service.exe" service run -server=203.0.113.10:34880 -room=win-pc -target=127.0.0.1:3389 -stream-target=127.0.0.1:34890 -bind=192.168.1.20 -upnp=true -no-auto-streamer=false -state-dir="%s" -strict-mtls=true -auto-pin=true -token=secretTok -allow-client=%s,%s`,
+		`"C:\Program Files\Beyond Bridge\ldq-remote-service.exe" service run -server=203.0.113.10:34880 -room=win-pc -target=127.0.0.1:3389 -stream-target=127.0.0.1:34890 -bind=192.168.1.20 -upnp=true -no-auto-streamer=false -state-dir="%s" -strict-mtls=true -auto-pin=true -token=secretTok -allow-client=%s,%s`,
 		dir, fpA, fpB,
 	)
 
@@ -366,8 +366,8 @@ func TestIsDesktopGUIBinaryAndExtractServiceBinaryExe(t *testing.T) {
 		}
 	}
 
-	gotQuoted := ExtractServiceBinaryExe(`"C:\Program Files\LDQ Remote\ldq-remote.exe" service run -server=1.2.3.4:34880`)
-	if gotQuoted != `C:\Program Files\LDQ Remote\ldq-remote.exe` {
+	gotQuoted := ExtractServiceBinaryExe(`"C:\Program Files\Beyond Bridge\ldq-remote.exe" service run -server=1.2.3.4:34880`)
+	if gotQuoted != `C:\Program Files\Beyond Bridge\ldq-remote.exe` {
 		t.Fatalf("unexpected quoted exe extraction: %q", gotQuoted)
 	}
 	gotUnquoted := ExtractServiceBinaryExe(`D:\ldq\ldq-remote-service.exe service run -room=win-pc`)

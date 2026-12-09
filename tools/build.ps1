@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    LDQ Remote 统一构建脚本：从根目录 VERSION 读取版本号，所有最终发行产物统一输出至仓库根目录 dist/，中间构建与暂存文件落盘至 build/。
+    Beyond Bridge 统一构建脚本：从根目录 VERSION 读取版本号，所有最终发行产物统一输出至仓库根目录 dist/，中间构建与暂存文件落盘至 build/。
 .EXAMPLE
     .\tools\build.ps1
     .\tools\build.ps1 -Target windows-amd64
@@ -436,7 +436,7 @@ function Package-WindowsPortable {
     $distDir = Join-Path $RepoRoot "dist"
     New-Item -ItemType Directory -Force $distDir | Out-Null
 
-    $bundleName = "ldq-remote-$TargetVersionTag-windows-$Arch"
+    $bundleName = "beyond-bridge-$TargetVersionTag-windows-$Arch"
     $zipPath = Join-Path $distDir "$bundleName-portable.zip"
     if (Test-Path $zipPath) {
         Remove-Item -Force $zipPath
@@ -627,11 +627,11 @@ try {
         }
         $srcApk = $apkCandidates[0]
         $dstName = if ($srcApk.Name -like "*-unsigned.apk") {
-            "ldq-remote-$androidTag-android-arm64-unsigned.apk"
+            "beyond-bridge-$androidTag-android-arm64-unsigned.apk"
         } elseif ($AndroidVariant -eq "debug") {
-            "ldq-remote-$androidTag-android-arm64-debug.apk"
+            "beyond-bridge-$androidTag-android-arm64-debug.apk"
         } else {
-            "ldq-remote-$androidTag-android-arm64.apk"
+            "beyond-bridge-$androidTag-android-arm64.apk"
         }
         $distApk = Join-Path $RepoRoot (Resolve-OsPath "dist/$dstName")
         New-Item -ItemType Directory -Force (Split-Path -Parent $distApk) | Out-Null

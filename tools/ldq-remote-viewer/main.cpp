@@ -1729,7 +1729,7 @@ LRESULT CALLBACK mainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
   enablePerMonitorDpiAwareness();
   if (FAILED(OleInitialize(nullptr))) {
-    MessageBoxW(nullptr, L"OleInitialize 失败，无法加载远程桌面控件", L"LDQ远程桌面", MB_ICONERROR);
+    MessageBoxW(nullptr, L"OleInitialize 失败，无法加载远程桌面控件", L"BB远控桌面", MB_ICONERROR);
     return 1;
   }
 
@@ -1782,7 +1782,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
 
   std::wstring title = utf8ToWide(
       (cfg.profileName.empty() ? cfg.host : cfg.profileName) +
-      (app->isDirectStream ? " · LDQ远程串流" : " · LDQ远程桌面"));
+      (app->isDirectStream ? " · BB远控串流" : " · BB远控桌面"));
 
   int initW = (cfg.width > 0) ? cfg.width : 1440;
   int initH = (cfg.height > 0) ? cfg.height : 900;
@@ -2149,7 +2149,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
     if (!app->directStream.createAndConnect(app->mainHwnd, app->cfg, std::move(dsCb), errStr)) {
       ShowWindow(app->mainHwnd, SW_SHOW);
       app->interceptor.destroy();
-      MessageBoxW(app->mainHwnd, utf8ToWide(errStr).c_str(), L"LDQ远程串流启动失败", MB_ICONERROR);
+      MessageBoxW(app->mainHwnd, utf8ToWide(errStr).c_str(), L"BB远控串流启动失败", MB_ICONERROR);
       app->ctrl.sendDisconnect();
       DestroyWindow(app->mainHwnd);
       OleUninitialize();
@@ -2281,7 +2281,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
 
     if (!app->rdp.createAndConnect(app->mainHwnd, app->cfg, std::move(rdpCb), errStr)) {
       app->interceptor.destroy();
-      MessageBoxW(app->mainHwnd, utf8ToWide(errStr).c_str(), L"LDQ远程桌面启动失败", MB_ICONERROR);
+      MessageBoxW(app->mainHwnd, utf8ToWide(errStr).c_str(), L"BB远控桌面启动失败", MB_ICONERROR);
       app->ctrl.sendDisconnect();
       DestroyWindow(app->mainHwnd);
       OleUninitialize();

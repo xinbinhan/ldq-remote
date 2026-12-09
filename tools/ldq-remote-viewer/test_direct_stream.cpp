@@ -1941,10 +1941,10 @@ void testHostUpdatingModalAndProtocolJson() {
   // 2. Verify host_updating JSON parsing.
   ControlMessage msg{};
   assert(parseControlMessageJson(
-      R"({"cmd":"host_updating","waitSec":12,"message":"被控端 LDQ远程 正在更新..."})", msg));
+      R"({"cmd":"host_updating","waitSec":12,"message":"被控端 BB远控 正在更新..."})", msg));
   assert(msg.cmd == "host_updating");
   assert(msg.waitSec == 12);
-  assert(msg.message == "被控端 LDQ远程 正在更新...");
+  assert(msg.message == "被控端 BB远控 正在更新...");
 
   // 3. Verify HudOverlay wait modal visibility, retry callback, and clear on reconnect.
   HRESULT hrCo = ::CoInitializeEx(nullptr, COINIT_MULTITHREADED);

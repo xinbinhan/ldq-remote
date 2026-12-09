@@ -85,7 +85,7 @@ func queryDarwinServiceBinaryMeta(path string) (version string, modTimeUnix int6
 }
 
 // EnsureDarwinInstalledServiceSyncedOnStartup repairs or upgrades the installed LaunchDaemon /
-// LaunchAgent binaries and plists when a macOS user upgrades or relocates LDQ远程.app manually in Finder.
+// LaunchAgent binaries and plists when a macOS user upgrades or relocates BB远控.app manually in Finder.
 func EnsureDarwinInstalledServiceSyncedOnStartup() {
 	if runtime.GOOS != "darwin" {
 		return

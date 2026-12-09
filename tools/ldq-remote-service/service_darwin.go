@@ -186,6 +186,7 @@ func resolveDarwinSourceBinaryPaths(explicit string) (svcExe, streamerExe, appEx
 	streamerCands := make([]string, 0, 8)
 	streamerCands = appendDarwinHelperBinaryCandidates(streamerCands, dir, "ldq-remote-streamer")
 	streamerCands = appendDarwinHelperBinaryCandidates(streamerCands, appExeDir, "ldq-remote-streamer")
+	streamerCands = appendDarwinHelperBinaryCandidates(streamerCands, "/Applications/BB远控.app/Contents/MacOS", "ldq-remote-streamer")
 	streamerCands = appendDarwinHelperBinaryCandidates(streamerCands, "/Applications/LDQ远程.app/Contents/MacOS", "ldq-remote-streamer")
 	streamerCands = append(streamerCands, filepath.Join(sysBinDir, "ldq-remote-streamer"))
 	for _, cand := range streamerCands {
@@ -373,13 +374,15 @@ func resolveDarwinAquaSessionAgentExe(appExeDir, fallbackDaemonExe string) strin
 	var cands []string
 	if clean := strings.TrimSpace(appExeDir); clean != "" {
 		// Prefer the signed .app desktop binary so TCC and ScreenCaptureKit alerts
-		// attribute screen/input access directly to "LDQ远程" (com.ldq.remote.desktop).
+		// attribute screen/input access directly to "BB远控" (com.ldq.remote.desktop).
 		cands = append(cands,
 			filepath.Join(clean, "ldq-remote"),
 			filepath.Join(clean, "ldq-remote-service"),
 		)
 	}
 	cands = append(cands,
+		"/Applications/BB远控.app/Contents/MacOS/ldq-remote",
+		"/Applications/BB远控.app/Contents/MacOS/ldq-remote-service",
 		"/Applications/LDQ远程.app/Contents/MacOS/ldq-remote",
 		"/Applications/LDQ远程.app/Contents/MacOS/ldq-remote-service",
 		fallbackDaemonExe,
@@ -1368,6 +1371,7 @@ func LaunchDesktopDetached(args []string) error {
 	if cfg, cErr := LoadServiceConfig(ServiceConfigPath(DarwinSystemStateDir)); cErr == nil && cfg.DarwinAppExeDir != "" {
 		candDirs = append(candDirs, cfg.DarwinAppExeDir)
 	}
+	candDirs = append(candDirs, "/Applications/BB远控.app/Contents/MacOS")
 	candDirs = append(candDirs, "/Applications/LDQ远程.app/Contents/MacOS")
 
 	guiExe := ""

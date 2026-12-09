@@ -73,7 +73,7 @@ val hasReleaseSigning = releaseStoreFile != null &&
   !releaseKeyPass.isNullOrEmpty()
 
 extensions.configure<BasePluginExtension> {
-  archivesName.set("ldq-remote-v$unifiedAppVersion-android-arm64")
+  archivesName.set("beyond-bridge-v$unifiedAppVersion-android-arm64")
 }
 
 android {

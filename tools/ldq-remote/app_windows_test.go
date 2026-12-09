@@ -46,16 +46,16 @@ func TestTrayUpdateStatusDeduplicated(t *testing.T) {
 	tc := &TrayController{
 		online:      false,
 		statusLabel: "状态：检测中...",
-		tip:         "LDQ远程桌面服务控制台",
+		tip:         "BB远控桌面服务控制台",
 	}
-	tc.UpdateStatus(true, "状态：运行中", "LDQ远程：运行中")
-	if !tc.online || tc.statusLabel != "状态：运行中" || tc.tip != "LDQ远程：运行中" {
+	tc.UpdateStatus(true, "状态：运行中", "BB远控：运行中")
+	if !tc.online || tc.statusLabel != "状态：运行中" || tc.tip != "BB远控：运行中" {
 		t.Fatalf("expected first update to apply, got online=%v label=%q tip=%q", tc.online, tc.statusLabel, tc.tip)
 	}
 	// Identical status update should short-circuit without needing hwnd or Win32 PostMessage.
-	tc.UpdateStatus(true, "状态：运行中", "LDQ远程：运行中")
+	tc.UpdateStatus(true, "状态：运行中", "BB远控：运行中")
 	tc.UpdateStatus(true, "", "")
-	if !tc.online || tc.statusLabel != "状态：运行中" || tc.tip != "LDQ远程：运行中" {
+	if !tc.online || tc.statusLabel != "状态：运行中" || tc.tip != "BB远控：运行中" {
 		t.Fatalf("unexpected state mutation on identical update")
 	}
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Inside-out code signer for LDQ远程.app on macOS.
+# Inside-out code signer for BB远控.app on macOS.
 # - Supports temporary isolated keychain from PKCS#12 file (--p12) or base64 env (--p12-b64-env)
 # - Supports existing Keychain identity (--identity / APPLE_CODESIGN_IDENTITY)
 # - For self-signed certificates, pins Designated Requirement to
@@ -19,7 +19,7 @@ HARDENED_RUNTIME="${LDQ_MACOS_HARDENED_RUNTIME:-0}"
 
 usage() {
   cat << 'EOF'
-Usage: sign-macos-app.sh --app <path/to/LDQ远程.app> [options]
+Usage: sign-macos-app.sh --app <path/to/BB远控.app> [options]
 
 Options:
   --app <path>             Path to .app bundle (required)

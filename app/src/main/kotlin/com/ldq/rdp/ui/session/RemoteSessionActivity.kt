@@ -3204,15 +3204,15 @@ private fun RemoteSessionScreen(
                           text = when {
                             !a11yEnabled -> if (shouldShowAccessibilityRestrictedSettingsGuide(accessibilityEnabled = false)) {
                               if (profile.isMacOsHost) {
-                                "系统无障碍服务未开启：点击查看开启与解除「受限设置」引导，以启用「LDQ远程」接管 Cmd / 系统快捷键。"
+                                "系统无障碍服务未开启：点击查看开启与解除「受限设置」引导，以启用「BB远控」接管 Cmd / 系统快捷键。"
                               } else {
-                                "系统无障碍服务未开启：点击查看开启与解除「受限设置」引导，以启用「LDQ远程」接管 Win / Alt+Tab。"
+                                "系统无障碍服务未开启：点击查看开启与解除「受限设置」引导，以启用「BB远控」接管 Win / Alt+Tab。"
                               }
                             } else {
                               if (profile.isMacOsHost) {
-                                "系统无障碍服务未开启：点击前往 Android 无障碍设置启用「LDQ远程」以接管 Cmd / 系统快捷键。"
+                                "系统无障碍服务未开启：点击前往 Android 无障碍设置启用「BB远控」以接管 Cmd / 系统快捷键。"
                               } else {
-                                "系统无障碍服务未开启：点击前往 Android 无障碍设置启用「LDQ远程」以接管 Win / Alt+Tab。"
+                                "系统无障碍服务未开启：点击前往 Android 无障碍设置启用「BB远控」以接管 Win / Alt+Tab。"
                               }
                             }
                             multiControlEnabled -> "检测到三星“多重控制”已开启，其输入过滤会抢占全局快捷键拦截。关闭“多重控制”后请重开全部无障碍服务或重启。"

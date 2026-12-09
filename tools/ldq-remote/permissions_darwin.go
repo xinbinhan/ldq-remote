@@ -136,7 +136,7 @@ func resolveDarwinDesktopBundleExeIfPresent() string {
 			return cand
 		}
 	}
-	const canonicalAppDesktop = "/Applications/LDQ远程.app/Contents/MacOS/ldq-remote"
+	const canonicalAppDesktop = "/Applications/BB远控.app/Contents/MacOS/ldq-remote"
 	if st, err := os.Stat(canonicalAppDesktop); err == nil && !st.IsDir() {
 		return canonicalAppDesktop
 	}

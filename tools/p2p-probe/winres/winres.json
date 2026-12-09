@@ -27,12 +27,12 @@
         },
         "info": {
           "0409": {
-            "CompanyName": "LDQ",
+            "CompanyName": "Beyond Bridge",
             "FileDescription": "LDQ P2P Network Probe",
             "FileVersion": "0.1.0.0",
             "InternalName": "p2p-probe",
             "OriginalFilename": "p2p-probe.exe",
-            "ProductName": "LDQ远程",
+            "ProductName": "BB远控",
             "ProductVersion": "0.1.0.0"
           }
         }

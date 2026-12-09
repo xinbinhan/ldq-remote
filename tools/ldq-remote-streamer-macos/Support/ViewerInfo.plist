@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>LDQ远程桌面</string>
+	<string>BB远控桌面</string>
 	<key>CFBundleExecutable</key>
 	<string>ldq-remote-viewer</string>
 	<key>CFBundleIconFile</key>

@@ -190,10 +190,10 @@ static void ldqRebuildTrayMenuLockedOnMain(void) {
         [gStatusMenu addItem:ldqMakeItem(@"置前当前远控窗口", @selector(onMenuItemClick:), LDQ_TRAY_ACT_FOCUS_VIEWER, 0, YES, NO)];
     }
     if (gCachedState.windowVisible) {
-        [gStatusMenu addItem:ldqMakeItem(@"置前 LDQ远程控制台", @selector(onMenuItemClick:), LDQ_TRAY_ACT_OPEN, 0, YES, NO)];
+        [gStatusMenu addItem:ldqMakeItem(@"置前 BB远控控制台", @selector(onMenuItemClick:), LDQ_TRAY_ACT_OPEN, 0, YES, NO)];
         [gStatusMenu addItem:ldqMakeItem(@"隐藏窗口到菜单栏", @selector(onMenuItemClick:), LDQ_TRAY_ACT_HIDE, 0, YES, NO)];
     } else {
-        [gStatusMenu addItem:ldqMakeItem(@"打开 LDQ远程控制台", @selector(onMenuItemClick:), LDQ_TRAY_ACT_OPEN, 0, YES, NO)];
+        [gStatusMenu addItem:ldqMakeItem(@"打开 BB远控控制台", @selector(onMenuItemClick:), LDQ_TRAY_ACT_OPEN, 0, YES, NO)];
     }
 
     NSString *statusLine = (gCachedState.statusLabel && [gCachedState.statusLabel length] > 0)
@@ -264,7 +264,7 @@ static void ldqSyncStatusItemAppearanceOnMain(void) {
         [btn setAppearsDisabled:!gCachedState.online];
         NSString *tip = (gCachedState.tooltip && [gCachedState.tooltip length] > 0)
             ? gCachedState.tooltip
-            : @"LDQ远程";
+            : @"BB远控";
         [btn setToolTip:tip];
     }
     ldqRebuildTrayMenuLockedOnMain();
@@ -336,7 +336,7 @@ void ldqDarwinTrayInit(const void *icon1xPNG, size_t icon1xLen, const void *icon
                 gMenuTarget = [[LdqMacTrayTarget alloc] init];
             }
             if (!gStatusMenu) {
-                gStatusMenu = [[NSMenu alloc] initWithTitle:@"LDQ远程"];
+                gStatusMenu = [[NSMenu alloc] initWithTitle:@"BB远控"];
                 [gStatusMenu setAutoenablesItems:NO];
                 [gStatusMenu setDelegate:gMenuTarget];
             }

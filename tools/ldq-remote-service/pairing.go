@@ -522,7 +522,7 @@ func ParsePairURI(raw string) (ParsedPairURI, error) {
 		return ParsedPairURI{}, fmt.Errorf("二维码格式无效: %w", err)
 	}
 	if !strings.EqualFold(u.Scheme, "ldq") || !strings.EqualFold(u.Host, "pair") {
-		return ParsedPairURI{}, errors.New("不是 LDQ远程配对二维码")
+		return ParsedPairURI{}, errors.New("不是 BB远控配对二维码")
 	}
 	q := u.Query()
 	ver := 1

@@ -12,10 +12,10 @@ func TestMacTrayUpdateStateDeduplicated(t *testing.T) {
 	tc := &TrayController{
 		online:      false,
 		statusLabel: "状态：检测中...",
-		tip:         "LDQ远程",
+		tip:         "BB远控",
 	}
-	tc.UpdateStatus(true, "状态：运行中 · m4", "LDQ远程：运行中 (m4)")
-	if !tc.online || tc.statusLabel != "状态：运行中 · m4" || tc.tip != "LDQ远程：运行中 (m4)" {
+	tc.UpdateStatus(true, "状态：运行中 · m4", "BB远控：运行中 (m4)")
+	if !tc.online || tc.statusLabel != "状态：运行中 · m4" || tc.tip != "BB远控：运行中 (m4)" {
 		t.Fatalf("expected UpdateStatus to apply, got online=%v label=%q tip=%q", tc.online, tc.statusLabel, tc.tip)
 	}
 
@@ -29,7 +29,7 @@ func TestMacTrayUpdateStateDeduplicated(t *testing.T) {
 		DesktopAutostart: true,
 		ServiceAutostart: true,
 		StatusLabel:      "状态：运行中 · m4",
-		Tooltip:          "LDQ远程：运行中 (m4)",
+		Tooltip:          "BB远控：运行中 (m4)",
 	}
 	tc.UpdateState(st)
 	if !tc.hasState || tc.lastState != st {
@@ -40,7 +40,7 @@ func TestMacTrayUpdateStateDeduplicated(t *testing.T) {
 }
 
 func TestRenderDesktopAutostartPlistKeepAliveFalse(t *testing.T) {
-	exe := "/Applications/LDQ远程.app/Contents/MacOS/ldq-remote"
+	exe := "/Applications/BB远控.app/Contents/MacOS/ldq-remote"
 	raw, err := renderDesktopAutostartPlistBytes(exe)
 	if err != nil {
 		t.Fatalf("renderDesktopAutostartPlistBytes: %v", err)

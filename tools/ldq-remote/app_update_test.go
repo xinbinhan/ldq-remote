@@ -397,7 +397,7 @@ func TestDarwinSelfUpdatePlanAndScriptGeneration(t *testing.T) {
 		t.Fatalf("classify .zip = %q", got)
 	}
 
-	wantApp := filepath.Join(string(filepath.Separator), "Applications", "LDQ远程.app")
+	wantApp := filepath.Join(string(filepath.Separator), "Applications", "BB远控.app")
 	if got := resolveDarwinEnclosingAppBundle(filepath.Join(wantApp, "Contents", "MacOS", "ldq-remote")); got != wantApp {
 		t.Fatalf("resolveDarwinEnclosingAppBundle(exe) = %q, want %q", got, wantApp)
 	}
@@ -420,9 +420,9 @@ func TestDarwinSelfUpdatePlanAndScriptGeneration(t *testing.T) {
 
 	script := buildDarwinSelfUpdateScript(darwinUpdatePlan{
 		PkgKind:       "dmg",
-		PkgPath:       "/tmp/upd/LDQ远程'test.dmg",
+		PkgPath:       "/tmp/upd/BB远控'test.dmg",
 		CleanupDir:    "/tmp/upd",
-		TargetAppPath: "/Applications/LDQ远程.app",
+		TargetAppPath: "/Applications/BB远控.app",
 		AppPID:        4321,
 		ConsoleUID:    501,
 		ConsoleUser:   "alice",
@@ -433,8 +433,8 @@ func TestDarwinSelfUpdatePlanAndScriptGeneration(t *testing.T) {
 	}, "/tmp/work")
 
 	for _, needle := range []string{
-		`PKG_PATH='/tmp/upd/LDQ远程'\''test.dmg'`,
-		`TARGET_APP='/Applications/LDQ远程.app'`,
+		`PKG_PATH='/tmp/upd/BB远控'\''test.dmg'`,
+		`TARGET_APP='/Applications/BB远控.app'`,
 		`WAS_MINIMIZED='1'`,
 		`service notify-updating`,
 		`pkill -TERM -x "ldq-remote-viewer"`,
@@ -455,9 +455,9 @@ func TestEvaluateDarwinStartupServiceSync(t *testing.T) {
 		ServiceInstalled:     true,
 		ServiceRunning:       true,
 		ServerAddr:           "p2p-1.example.com:34880",
-		SavedAppExeDir:       "/Applications/LDQ远程.app/Contents/MacOS",
+		SavedAppExeDir:       "/Applications/BB远控.app/Contents/MacOS",
 		SavedAppDirValid:     true,
-		BundleServiceExe:     "/Applications/LDQ远程.app/Contents/MacOS/ldq-remote-service",
+		BundleServiceExe:     "/Applications/BB远控.app/Contents/MacOS/ldq-remote-service",
 		InstalledServiceExe:  "/Library/Application Support/ldq-remote/bin/ldq-remote-service",
 		BundleVersion:        "v0.2.0",
 		InstalledVersion:     "v0.1.9",
@@ -508,7 +508,7 @@ func TestEvaluateDarwinStartupServiceSync(t *testing.T) {
 	relocated.BundleVersion = "v0.1.9"
 	relocated.InstSvcSHA256 = relocated.BundleSvcSHA256
 	relocated.InstStrSHA256 = relocated.BundleStrSHA256
-	relocated.SavedAppExeDir = "/Users/alice/Downloads/LDQ远程.app/Contents/MacOS"
+	relocated.SavedAppExeDir = "/Users/alice/Downloads/BB远控.app/Contents/MacOS"
 	relocated.SavedAppDirValid = false
 	relocated.ServiceRunning = false
 	relocated.DisableBootAutostart = true
@@ -522,7 +522,7 @@ func TestExtractPortableZipRejectsEscapingSymlink(t *testing.T) {
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	hdr := &zip.FileHeader{
-		Name:   "LDQ远程.app/Contents/badlink",
+		Name:   "BB远控.app/Contents/badlink",
 		Method: zip.Deflate,
 	}
 	hdr.SetMode(os.ModeSymlink | 0o777)

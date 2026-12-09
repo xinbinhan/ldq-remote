@@ -102,7 +102,7 @@ final class ViewerAppController: NSObject, NSApplicationDelegate, NSWindowDelega
 
         if (config.host.isEmpty || config.port <= 0) && controlClient == nil {
             hudController.showAlertModal(
-                title: "LDQ远程串流启动失败",
+                title: "BB远控串流启动失败",
                 message: "未提供有效的远程桌面主机地址或连接端口，请从主程序重新发起连接。",
                 badgeText: "启动失败",
                 isDanger: true,
@@ -823,7 +823,7 @@ final class ViewerAppController: NSObject, NSApplicationDelegate, NSWindowDelega
         floatingController.show(
             streamWidth: currentStreamW,
             streamHeight: currentStreamH,
-            title: config.profileName.isEmpty ? "LDQ远程" : config.profileName,
+            title: config.profileName.isEmpty ? "BB远控" : config.profileName,
             meta: "小窗监控中",
             palette: hudController.currentPalette(),
             preferredScreen: sourceScreen
@@ -995,7 +995,7 @@ final class ViewerAppController: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     private func resolvedWindowTitle() -> String {
-        config.profileName.isEmpty ? "LDQ远程桌面" : "LDQ远程桌面 - \(config.profileName)"
+        config.profileName.isEmpty ? "BB远控桌面" : "BB远控桌面 - \(config.profileName)"
     }
 
     private func activeTargetScreen() -> NSScreen? {
@@ -1266,10 +1266,10 @@ final class ViewerAppController: NSObject, NSApplicationDelegate, NSWindowDelega
 
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
-        let appMenu = NSMenu(title: "LDQ远程桌面")
+        let appMenu = NSMenu(title: "BB远控桌面")
         appMenu.addItem(NSMenuItem(title: "打开控制中心", action: #selector(menuTogglePanel), keyEquivalent: ""))
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(NSMenuItem(title: "隐藏 LDQ远程桌面", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
+        appMenu.addItem(NSMenuItem(title: "隐藏 BB远控桌面", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
         appMenu.addItem(NSMenuItem(title: "断开并退出", action: #selector(menuDisconnectQuit), keyEquivalent: "q"))
         appItem.submenu = appMenu
 

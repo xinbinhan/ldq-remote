@@ -71,7 +71,7 @@ private func readRawStdinLine(maxBytes: Int = 1024) -> String? {
 
 private func printUsage() {
     print("""
-    LDQ Remote macOS Streamer
+    Beyond Bridge macOS Streamer
     Usage:
       ldq-remote-streamer [options]
 
@@ -297,7 +297,7 @@ private func runCLI() -> Int32 {
         let arg = args[i]
         switch arg {
         case "-v", "-version", "--version":
-            print("LDQ Remote macOS Streamer")
+            print("Beyond Bridge macOS Streamer")
             return 0
         case "--help", "-h", "-help":
             printUsage()

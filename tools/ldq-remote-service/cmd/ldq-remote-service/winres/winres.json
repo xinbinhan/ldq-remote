@@ -11,7 +11,7 @@
           "name": "com.ldq.rdp.service",
           "version": "0.1.0.0"
         },
-        "description": "LDQ Remote Tunnel Service",
+        "description": "Beyond Bridge Tunnel Service",
         "minimum-os": "win10",
         "execution-level": "as invoker",
         "long-path-aware": true,
@@ -28,12 +28,12 @@
         },
         "info": {
           "0409": {
-            "CompanyName": "LDQ",
-            "FileDescription": "LDQ Remote Tunnel Service",
+            "CompanyName": "Beyond Bridge",
+            "FileDescription": "Beyond Bridge Tunnel Service",
             "FileVersion": "0.1.0.0",
             "InternalName": "ldq-remote-service",
             "OriginalFilename": "ldq-remote-service.exe",
-            "ProductName": "LDQ远程",
+            "ProductName": "BB远控",
             "ProductVersion": "0.1.0.0"
           }
         }

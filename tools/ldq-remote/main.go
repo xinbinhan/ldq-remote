@@ -68,7 +68,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		println("LDQ远程", appVersion)
+		println("BB远控", appVersion)
 		return
 	}
 

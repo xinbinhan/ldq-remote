@@ -3,7 +3,7 @@ package main
 import "strings"
 
 const (
-	mainWindowTitle        = "LDQ远程控制台"
+	mainWindowTitle        = "BB远控控制台"
 	singleInstanceUniqueID = "com.ldq.rdp.desktop.control"
 )
 

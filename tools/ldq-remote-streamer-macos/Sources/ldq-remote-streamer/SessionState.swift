@@ -72,7 +72,7 @@ final class DisplayPowerGuard {
     static func wakeDisplay() {
         var activityID: IOPMAssertionID = 0
         _ = IOPMAssertionDeclareUserActivity(
-            "LDQ Remote Desktop Session" as CFString,
+            "Beyond Bridge Desktop Session" as CFString,
             kIOPMUserActiveLocal,
             &activityID
         )
@@ -89,7 +89,7 @@ final class DisplayPowerGuard {
         let status = IOPMAssertionCreateWithName(
             kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            "LDQ Remote Desktop Active Stream" as CFString,
+            "Beyond Bridge Desktop Active Stream" as CFString,
             &aid
         )
         if status == kIOReturnSuccess {

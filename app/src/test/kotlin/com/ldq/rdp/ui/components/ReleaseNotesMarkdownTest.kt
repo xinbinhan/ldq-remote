@@ -10,7 +10,7 @@ class ReleaseNotesMarkdownTest {
   fun parsesGithubReleaseMarkdownConstructs() {
     val md = """
       <!-- internal release note comment -->
-      ## LDQ Remote v0.1.5
+      ## Beyond Bridge v0.1.5
       
       ### 主要更新
       - **多中继并发配对修复**：解决 `已被使用` 误报
@@ -32,7 +32,7 @@ class ReleaseNotesMarkdownTest {
 
     val h2 = blocks[0] as MarkdownBlock.Heading
     assertEquals(2, h2.level)
-    assertEquals(listOf(MarkdownInline.Text("LDQ Remote v0.1.5")), h2.inlines)
+    assertEquals(listOf(MarkdownInline.Text("Beyond Bridge v0.1.5")), h2.inlines)
 
     val h3 = blocks[1] as MarkdownBlock.Heading
     assertEquals(3, h3.level)

@@ -1306,7 +1306,7 @@ private fun HeaderBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         Text(
-          text = "LDQ远程",
+          text = "BB远控",
           style = MaterialTheme.typography.headlineMedium,
           fontWeight = FontWeight.SemiBold,
           color = TextPrimary,
@@ -1318,6 +1318,13 @@ private fun HeaderBar(
           modifier = Modifier.padding(bottom = 3.dp),
         )
       }
+      Text(
+        text = "Beyond Bridge · 跨越距离的连接",
+        style = MaterialTheme.typography.labelSmall,
+        color = TextMuted,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
       if (!warningSubtitle.isNullOrBlank()) {
         Text(
           text = warningSubtitle,

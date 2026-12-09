@@ -126,7 +126,7 @@ jobs:
               --out-dir "$OUT_DIR" \
               --prebuilt-bin-dir "$BIN_STAGE" \
               --formats tar
-            mv "$OUT_DIR/ldq-remote-preview-darwin-$ARCH.tar.gz" "$OUT_DIR/ldq-remote-darwin-$ARCH.tar.gz"
+            mv "$OUT_DIR/beyond-bridge-preview-darwin-$ARCH.tar.gz" "$OUT_DIR/ldq-remote-darwin-$ARCH.tar.gz"
           done
 
       - name: Upload macOS test bundles

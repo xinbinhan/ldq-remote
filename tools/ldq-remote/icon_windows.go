@@ -20,8 +20,7 @@ var (
 	procDestroyIcon         = user32IconDLL.NewProc("DestroyIcon")
 )
 
-// createMinimalAppIcon renders a backgroundless, hollow foreground-only tray HICON
-// matching the LDQ monitor + "L" silhouette at the current system small-icon DPI metric.
+// createMinimalAppIcon loads the Beyond Bridge mark at the system small-icon DPI.
 func createMinimalAppIcon(online bool) windows.Handle {
 	cx := int(getSmallIconMetric(smCxSmIcon, 32))
 	cy := int(getSmallIconMetric(smCySmIcon, 32))
@@ -35,7 +34,11 @@ func createMinimalAppIcon(online bool) windows.Handle {
 		size = 64
 	}
 
-	raw := renderHollowTrayIconPNG(size, online)
+	style := "standby"
+	if online {
+		style = "online"
+	}
+	raw := brandTrayPNG(size, style)
 	if len(raw) == 0 {
 		return 0
 	}

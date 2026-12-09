@@ -82,7 +82,7 @@ do {
         app.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.alertStyle = .critical
-        alert.messageText = "LDQ远程串流启动失败"
+        alert.messageText = "BB远控串流启动失败"
         alert.informativeText = errText
         alert.addButton(withTitle: "确定")
         alert.runModal()

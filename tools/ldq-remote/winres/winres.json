@@ -11,7 +11,7 @@
           "name": "com.ldq.rdp.desktop",
           "version": "0.1.0.0"
         },
-        "description": "LDQ远程控制台",
+        "description": "BB远控控制台",
         "minimum-os": "win10",
         "execution-level": "as invoker",
         "dpi-awareness": "per monitor v2",
@@ -29,12 +29,12 @@
         },
         "info": {
           "0409": {
-            "CompanyName": "LDQ",
-            "FileDescription": "LDQ远程桌面服务控制台",
+            "CompanyName": "Beyond Bridge",
+            "FileDescription": "BB远控桌面服务控制台",
             "FileVersion": "0.1.0.0",
             "InternalName": "ldq-remote",
             "OriginalFilename": "ldq-remote.exe",
-            "ProductName": "LDQ远程",
+            "ProductName": "BB远控",
             "ProductVersion": "0.1.0.0"
           }
         }

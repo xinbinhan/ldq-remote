@@ -180,11 +180,11 @@ jobs:
 
           MANIFEST_NAME=$([[ "$PRE" == "true" ]] && echo "update-manifest-prerelease.json" || echo "update-manifest.json")
           case "$COMPONENT" in
-            windows) TITLE="LDQ Remote Windows v${SEMVER}" ;;
-            darwin)  TITLE="LDQ Remote macOS v${SEMVER}" ;;
-            android) TITLE="LDQ Remote Android v${SEMVER}" ;;
-            relay)   TITLE="LDQ Remote Relay v${SEMVER}" ;;
-            *)       TITLE="LDQ Remote v${SEMVER}" ;;
+            windows) TITLE="Beyond Bridge Windows v${SEMVER}" ;;
+            darwin)  TITLE="Beyond Bridge macOS v${SEMVER}" ;;
+            android) TITLE="Beyond Bridge Android v${SEMVER}" ;;
+            relay)   TITLE="Beyond Bridge Relay v${SEMVER}" ;;
+            *)       TITLE="Beyond Bridge v${SEMVER}" ;;
           esac
 
           CUSTOM_NOTES="$(printf '%s' "${INPUT_NOTES:-}" | node -e 'process.stdout.write(require("fs").readFileSync(0,"utf8").replace(/\r\n/g,"\n").trim())')"
@@ -376,8 +376,8 @@ jobs:
         run: |
           $tag = $env:ARTIFACT_TAG
           $arch = $env:MATRIX_ARCH
-          $setupExe = "dist\ldq-remote-$tag-windows-$arch-setup.exe"
-          $portableZip = "dist\ldq-remote-$tag-windows-$arch-portable.zip"
+          $setupExe = "dist\beyond-bridge-$tag-windows-$arch-setup.exe"
+          $portableZip = "dist\beyond-bridge-$tag-windows-$arch-portable.zip"
           foreach ($f in @($setupExe, $portableZip)) {
             if (-not (Test-Path $f -PathType Leaf)) {
               throw "Expected Windows release asset missing: $f"
@@ -390,8 +390,8 @@ jobs:
         with:
           name: windows-${{ matrix.arch }}-packages
           path: |
-            dist/ldq-remote-*-windows-${{ matrix.arch }}-setup.exe
-            dist/ldq-remote-*-windows-${{ matrix.arch }}-portable.zip
+            dist/beyond-bridge-*-windows-${{ matrix.arch }}-setup.exe
+            dist/beyond-bridge-*-windows-${{ matrix.arch }}-portable.zip
           if-no-files-found: error
 
   darwin-build:
@@ -459,17 +459,17 @@ jobs:
           MATRIX_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          DMG="dist/ldq-remote-${ARTIFACT_TAG}-darwin-${MATRIX_ARCH}.dmg"
-          PKG="dist/ldq-remote-${ARTIFACT_TAG}-darwin-${MATRIX_ARCH}.pkg"
-          ZIP="dist/ldq-remote-${ARTIFACT_TAG}-darwin-${MATRIX_ARCH}-portable.zip"
+          DMG="dist/beyond-bridge-${ARTIFACT_TAG}-darwin-${MATRIX_ARCH}.dmg"
+          PKG="dist/beyond-bridge-${ARTIFACT_TAG}-darwin-${MATRIX_ARCH}.pkg"
+          ZIP="dist/beyond-bridge-${ARTIFACT_TAG}-darwin-${MATRIX_ARCH}-portable.zip"
           test -f "$DMG"
           test -f "$PKG"
           test -f "$ZIP"
           CHK_DIR="$RUNNER_TEMP/verify-zip"
           rm -rf "$CHK_DIR" && mkdir -p "$CHK_DIR"
           ditto -x -k "$ZIP" "$CHK_DIR"
-          codesign --verify --deep --strict "$CHK_DIR/LDQ远程.app"
-          codesign -d -r- "$CHK_DIR/LDQ远程.app" 2>&1
+          codesign --verify --deep --strict "$CHK_DIR/BB远控.app"
+          codesign -d -r- "$CHK_DIR/BB远控.app" 2>&1
           rm -rf "$CHK_DIR"
           ls -lh "$DMG" "$PKG" "$ZIP"
 
@@ -478,9 +478,9 @@ jobs:
         with:
           name: darwin-${{ matrix.arch }}-packages
           path: |
-            dist/ldq-remote-*-darwin-${{ matrix.arch }}.dmg
-            dist/ldq-remote-*-darwin-${{ matrix.arch }}.pkg
-            dist/ldq-remote-*-darwin-${{ matrix.arch }}-portable.zip
+            dist/beyond-bridge-*-darwin-${{ matrix.arch }}.dmg
+            dist/beyond-bridge-*-darwin-${{ matrix.arch }}.pkg
+            dist/beyond-bridge-*-darwin-${{ matrix.arch }}-portable.zip
           if-no-files-found: error
 
   android-arm64:
@@ -551,7 +551,7 @@ jobs:
             export LDQ_REMOTE_KEY_PASSWORD="$KEY_PASS"
 
             pwsh -NoProfile -File tools/build.ps1 -Target android-arm64 -AndroidVariant release -RequireAndroidNdk -VersionOverride "$RELEASE_SEMVER"
-            APK_FILE="dist/ldq-remote-${ARTIFACT_TAG}-android-arm64.apk"
+            APK_FILE="dist/beyond-bridge-${ARTIFACT_TAG}-android-arm64.apk"
             test -f "$APK_FILE"
 
             APKSIGNER="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
@@ -561,7 +561,7 @@ jobs:
           else
             echo "::warning title=Android Release Signing Not Configured::Secrets LDQ_REMOTE_KEYSTORE_BASE64, LDQ_REMOTE_KEYSTORE_PASSWORD, LDQ_REMOTE_KEY_ALIAS, LDQ_REMOTE_KEY_PASSWORD are not all set; falling back to installable debug APK."
             pwsh -NoProfile -File tools/build.ps1 -Target android-arm64 -AndroidVariant debug -RequireAndroidNdk -VersionOverride "$RELEASE_SEMVER"
-            APK_FILE="dist/ldq-remote-${ARTIFACT_TAG}-android-arm64-debug.apk"
+            APK_FILE="dist/beyond-bridge-${ARTIFACT_TAG}-android-arm64-debug.apk"
             test -f "$APK_FILE"
           fi
           ls -lh dist/*.apk
@@ -576,7 +576,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-arm64-apk
-          path: dist/ldq-remote-*-android-arm64*.apk
+          path: dist/beyond-bridge-*-android-arm64*.apk
           if-no-files-found: error
 
   publish-release:

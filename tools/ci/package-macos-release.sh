@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build, version-stamp, sign, and package LDQ远程.app into macOS release artifacts
+# Build, version-stamp, sign, and package BB远控.app into macOS release artifacts
 # (.dmg, -portable.zip, and optional .tar.gz) matching tools/ci/build-manifest.mjs.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -81,7 +81,7 @@ cleanup() {
 trap cleanup EXIT
 
 APP_STAGE="${STAGE_ROOT}/bundle"
-APP_DIR="${APP_STAGE}/LDQ远程.app"
+APP_DIR="${APP_STAGE}/BB远控.app"
 MACOS_DIR="${APP_DIR}/Contents/MacOS"
 HELPERS_DIR="${APP_DIR}/Contents/Helpers"
 RES_DIR="${APP_DIR}/Contents/Resources"
@@ -128,10 +128,13 @@ cp "${REPO_ROOT}/tools/ldq-remote/assets/appicon.icns" "${RES_DIR}/appicon.icns"
 cp "${REPO_ROOT}/tools/ldq-remote-streamer-macos/Support/viewericon.icns" "${RES_DIR}/viewericon.icns"
 
 cat > "${RES_DIR}/zh_CN.lproj/InfoPlist.strings" << 'EOF'
-CFBundleName = "LDQ远程";
-CFBundleDisplayName = "LDQ远程";
+CFBundleName = "BB远控";
+CFBundleDisplayName = "BB远控";
 EOF
-cp "${RES_DIR}/zh_CN.lproj/InfoPlist.strings" "${RES_DIR}/en.lproj/InfoPlist.strings"
+cat > "${RES_DIR}/en.lproj/InfoPlist.strings" << 'EOF'
+CFBundleName = "Beyond Bridge";
+CFBundleDisplayName = "Beyond Bridge";
+EOF
 
 cat > "${APP_DIR}/Contents/Info.plist" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -141,7 +144,7 @@ cat > "${APP_DIR}/Contents/Info.plist" << EOF
   <key>CFBundleDevelopmentRegion</key>
   <string>zh_CN</string>
   <key>CFBundleDisplayName</key>
-  <string>LDQ远程</string>
+  <string>BB远控</string>
   <key>CFBundleExecutable</key>
   <string>ldq-remote</string>
   <key>CFBundleIconFile</key>
@@ -151,7 +154,7 @@ cat > "${APP_DIR}/Contents/Info.plist" << EOF
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>LDQ远程</string>
+  <string>BB远控</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
@@ -165,7 +168,7 @@ cat > "${APP_DIR}/Contents/Info.plist" << EOF
   <key>NSPrincipalClass</key>
   <string>NSApplication</string>
   <key>NSScreenCaptureUsageDescription</key>
-  <string>LDQ远程 需要屏幕录制权限以便远控端实时查看桌面画面并捕获系统音频。</string>
+  <string>BB远控 需要屏幕录制权限以便远控端实时查看桌面画面并捕获系统音频。</string>
 </dict>
 </plist>
 EOF
@@ -184,7 +187,7 @@ if [[ ! -d "${APP_DIR}/Contents/_CodeSignature" ]]; then
 fi
 
 if [[ ",${FORMATS}," == *",zip,"* ]]; then
-  ZIP_OUT="${OUT_DIR}/ldq-remote-${ARTIFACT_TAG}-darwin-${ARCH}-portable.zip"
+  ZIP_OUT="${OUT_DIR}/beyond-bridge-${ARTIFACT_TAG}-darwin-${ARCH}-portable.zip"
   rm -f "$ZIP_OUT"
   /usr/bin/ditto -c -k --norsrc --keepParent "$APP_DIR" "$ZIP_OUT"
   echo "[pkg] Created portable zip: ${ZIP_OUT}"
@@ -193,11 +196,11 @@ fi
 if [[ ",${FORMATS}," == *",dmg,"* ]]; then
   DMG_STAGE="${STAGE_ROOT}/dmg-src"
   mkdir -p "$DMG_STAGE"
-  /usr/bin/ditto "$APP_DIR" "${DMG_STAGE}/LDQ远程.app"
+  /usr/bin/ditto "$APP_DIR" "${DMG_STAGE}/BB远控.app"
   ln -s /Applications "${DMG_STAGE}/Applications"
-  DMG_OUT="${OUT_DIR}/ldq-remote-${ARTIFACT_TAG}-darwin-${ARCH}.dmg"
+  DMG_OUT="${OUT_DIR}/beyond-bridge-${ARTIFACT_TAG}-darwin-${ARCH}.dmg"
   rm -f "$DMG_OUT"
-  /usr/bin/hdiutil create -volname "LDQ远程" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_OUT" >/dev/null
+  /usr/bin/hdiutil create -volname "BB远控" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_OUT" >/dev/null
   echo "[pkg] Created disk image: ${DMG_OUT}"
 fi
 
@@ -206,7 +209,7 @@ if [[ ",${FORMATS}," == *",pkg,"* ]]; then
   PKG_ROOT="${PKG_STAGE}/root"
   PKG_SCRIPTS="${PKG_STAGE}/scripts"
   mkdir -p "$PKG_ROOT" "$PKG_SCRIPTS"
-  /usr/bin/ditto "$APP_DIR" "${PKG_ROOT}/LDQ远程.app"
+  /usr/bin/ditto "$APP_DIR" "${PKG_ROOT}/BB远控.app"
 
   COMP_PLIST="${PKG_STAGE}/components.plist"
   /usr/bin/pkgbuild --analyze --root "$PKG_ROOT" "$COMP_PLIST" >/dev/null
@@ -264,6 +267,8 @@ chmod 600 "$STATE_FILE"
 OLD_SVC_BIN=""
 if [ -x "$SYS_SVC_BIN" ]; then
   OLD_SVC_BIN="$SYS_SVC_BIN"
+elif [ -x "/Applications/BB远控.app/Contents/MacOS/ldq-remote-service" ]; then
+  OLD_SVC_BIN="/Applications/BB远控.app/Contents/MacOS/ldq-remote-service"
 elif [ -x "/Applications/LDQ远程.app/Contents/MacOS/ldq-remote-service" ]; then
   OLD_SVC_BIN="/Applications/LDQ远程.app/Contents/MacOS/ldq-remote-service"
 fi
@@ -292,14 +297,14 @@ fi
 /usr/bin/pkill -KILL -x "ldq-remote-streamer" >/dev/null 2>&1 || true
 /usr/bin/pkill -KILL -x "ldq-remote-service" >/dev/null 2>&1 || true
 
-/bin/rm -rf "/Applications/LDQ远程.app"
+/bin/rm -rf "/Applications/BB远控.app"
 exit 0
 EOF
 
   cat > "${PKG_SCRIPTS}/postinstall" << 'EOF'
 #!/bin/bash
 set -u
-TARGET_APP="/Applications/LDQ远程.app"
+TARGET_APP="/Applications/BB远控.app"
 /usr/bin/xattr -dr com.apple.quarantine "$TARGET_APP" >/dev/null 2>&1 || true
 /bin/chmod +x "$TARGET_APP/Contents/MacOS/"* >/dev/null 2>&1 || true
 if [ -d "$TARGET_APP/Contents/Helpers" ]; then
@@ -347,7 +352,10 @@ fi
 if [ "$WAS_INSTALLED" = "1" ] && [ -x "$TARGET_APP/Contents/MacOS/ldq-remote-service" ]; then
   START_FLAG="false"
   [ "$WAS_RUNNING" = "1" ] && START_FLAG="true"
-  /usr/bin/env -u TMPDIR "$TARGET_APP/Contents/MacOS/ldq-remote-service" service sync-installed -notify-updating=false -start="$START_FLAG" >/dev/null 2>&1 || true
+  if /usr/bin/env -u TMPDIR "$TARGET_APP/Contents/MacOS/ldq-remote-service" service sync-installed -notify-updating=false -start="$START_FLAG" >/dev/null 2>&1; then
+    # Only remove the old bundle after its service paths were migrated successfully.
+    /bin/rm -rf "/Applications/LDQ远程.app"
+  fi
 fi
 
 if [ -n "$CONSOLE_UID" ]; then
@@ -358,7 +366,7 @@ if [ -n "$CONSOLE_UID" ]; then
     while /usr/libexec/PlistBuddy -c "Print :recent-apps:${DOCK_IDX}" "$DOCK_TMP" >/dev/null 2>&1; do
       BID="$(/usr/libexec/PlistBuddy -c "Print :recent-apps:${DOCK_IDX}:tile-data:bundle-identifier" "$DOCK_TMP" 2>/dev/null || echo "")"
       LBL="$(/usr/libexec/PlistBuddy -c "Print :recent-apps:${DOCK_IDX}:tile-data:file-label" "$DOCK_TMP" 2>/dev/null || echo "")"
-      if [ "$BID" = "com.ldq.remote.desktop" ] || [ "$LBL" = "LDQ远程" ]; then
+      if [ "$BID" = "com.ldq.remote.desktop" ] || [ "$LBL" = "BB远控" ]; then
         LDQ_RECENT_MATCHES+=("$DOCK_IDX")
       fi
       DOCK_IDX=$((DOCK_IDX + 1))
@@ -368,7 +376,7 @@ if [ -n "$CONSOLE_UID" ]; then
     while /usr/libexec/PlistBuddy -c "Print :persistent-apps:${P_IDX}" "$DOCK_TMP" >/dev/null 2>&1; do
       PBID="$(/usr/libexec/PlistBuddy -c "Print :persistent-apps:${P_IDX}:tile-data:bundle-identifier" "$DOCK_TMP" 2>/dev/null || echo "")"
       PLBL="$(/usr/libexec/PlistBuddy -c "Print :persistent-apps:${P_IDX}:tile-data:file-label" "$DOCK_TMP" 2>/dev/null || echo "")"
-      if [ "$PBID" = "com.ldq.remote.desktop" ] || [ "$PLBL" = "LDQ远程" ]; then
+      if [ "$PBID" = "com.ldq.remote.desktop" ] || [ "$PLBL" = "BB远控" ]; then
         LDQ_PERSIST_MATCH=1
         break
       fi
@@ -414,7 +422,7 @@ EOF
   cat > "$DIST_XML" << EOF
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-  <title>LDQ远程 v${CLEAN_SEMVER}</title>
+  <title>BB远控 v${CLEAN_SEMVER}</title>
   <options customize="never" require-scripts="false" hostArchitectures="${SWIFT_ARCH}"/>
   <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
   <choices-outline>
@@ -430,7 +438,7 @@ EOF
 </installer-gui-script>
 EOF
 
-  PKG_OUT="${OUT_DIR}/ldq-remote-${ARTIFACT_TAG}-darwin-${ARCH}.pkg"
+  PKG_OUT="${OUT_DIR}/beyond-bridge-${ARTIFACT_TAG}-darwin-${ARCH}.pkg"
   rm -f "$PKG_OUT"
   /usr/bin/productbuild \
     --distribution "$DIST_XML" \
@@ -440,8 +448,8 @@ EOF
 fi
 
 if [[ ",${FORMATS}," == *",tar,"* ]]; then
-  TAR_OUT="${OUT_DIR}/ldq-remote-${ARTIFACT_TAG}-darwin-${ARCH}.tar.gz"
+  TAR_OUT="${OUT_DIR}/beyond-bridge-${ARTIFACT_TAG}-darwin-${ARCH}.tar.gz"
   rm -f "$TAR_OUT"
-  tar -czf "$TAR_OUT" -C "$APP_STAGE" "LDQ远程.app"
+  tar -czf "$TAR_OUT" -C "$APP_STAGE" "BB远控.app"
   echo "[pkg] Created tarball: ${TAR_OUT}"
 fi

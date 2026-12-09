@@ -31,13 +31,13 @@ var activeDarwinTray atomic.Pointer[TrayController]
 func StartTray(cb TrayCallbacks) (*TrayController, error) {
 	tc := &TrayController{
 		statusLabel: "状态：检测中...",
-		tip:         "LDQ远程",
+		tip:         "BB远控",
 		callbacks:   cb,
 	}
 	activeDarwinTray.Store(tc)
 
-	png1x := renderHollowTrayIconTemplatePNG(18)
-	png2x := renderHollowTrayIconTemplatePNG(36)
+	png1x := brandTrayPNG(18, "template")
+	png2x := brandTrayPNG(36, "template")
 	var ptr1x, ptr2x unsafe.Pointer
 	if len(png1x) > 0 {
 		ptr1x = unsafe.Pointer(&png1x[0])

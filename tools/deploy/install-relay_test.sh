@@ -127,7 +127,7 @@ MOCK_PAYLOAD="$TMP_DIR/ldq-remote-relay-v0.1.0-linux-amd64"
 cat > "$MOCK_PAYLOAD" <<'EOF'
 #!/bin/sh
 if [ "${1:-}" = "version" ]; then
-  printf 'LDQ Remote Service v0.1.0\n'
+  printf 'Beyond Bridge Service v0.1.0\n'
   exit 0
 fi
 exit 0
@@ -286,7 +286,7 @@ sh "$CLI_PATH" config --help | grep -q -- '--probe-listen'
 status_out="$(sh "$CLI_PATH" status)"
 assert_contains "$status_out" ":34880"
 assert_contains "$status_out" ":34881"
-assert_contains "$status_out" "LDQ Remote Relay"
+assert_contains "$status_out" "Beyond Bridge Relay"
 
 # Verify real configure_firewall opens both main port and auxiliary NAT probe port (or only main port when off)
 (

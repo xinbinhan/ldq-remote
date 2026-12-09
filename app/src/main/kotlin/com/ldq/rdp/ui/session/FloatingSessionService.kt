@@ -90,8 +90,8 @@ class FloatingSessionService : Service() {
     )
 
     return NotificationCompat.Builder(this, CHANNEL_ID)
-      .setSmallIcon(R.drawable.ic_launcher_foreground)
-      .setContentTitle("LDQ远程小窗运行中")
+      .setSmallIcon(R.drawable.ic_launcher_monochrome)
+      .setContentTitle("BB远控小窗运行中")
       .setContentText("正在实时显示 $hostTitle（点此回到全屏）")
       .setOngoing(true)
       .setSilent(true)

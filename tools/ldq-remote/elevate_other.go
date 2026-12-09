@@ -336,7 +336,7 @@ func resolveDarwinAquaAgentExecutable() string {
 			}
 		}
 	}
-	const canonicalAppDesktop = "/Applications/LDQ远程.app/Contents/MacOS/ldq-remote"
+	const canonicalAppDesktop = "/Applications/BB远控.app/Contents/MacOS/ldq-remote"
 	if st, err := os.Stat(canonicalAppDesktop); err == nil && !st.IsDir() {
 		return canonicalAppDesktop
 	}
@@ -344,7 +344,7 @@ func resolveDarwinAquaAgentExecutable() string {
 }
 
 // EnsureDarwinAquaAgentPlistSynced keeps ~/Library/LaunchAgents/com.ldq.remote.agent.plist
-// pointing to the active LDQ远程.app bundle executable once system daemon mode is enabled.
+// pointing to the active BB远控.app bundle executable once system daemon mode is enabled.
 func EnsureDarwinAquaAgentPlistSynced() {
 	if runtime.GOOS != "darwin" {
 		return

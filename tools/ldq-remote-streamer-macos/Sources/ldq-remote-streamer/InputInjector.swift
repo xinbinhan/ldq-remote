@@ -40,7 +40,7 @@ final class InputInjector {
         lock.unlock()
 
         if !trusted && priorState != false {
-            fputs("[input] ⚠️ 未授予 macOS 辅助功能 (Accessibility) 权限：远程键鼠输入将被系统忽略，请在 系统设置 -> 隐私与安全性 -> 辅助功能 中勾选 LDQ远程\n", stderr)
+            fputs("[input] ⚠️ 未授予 macOS 辅助功能 (Accessibility) 权限：远程键鼠输入将被系统忽略，请在 系统设置 -> 隐私与安全性 -> 辅助功能 中勾选 BB远控\n", stderr)
             fflush(stderr)
         } else if trusted && priorState == false {
             fputs("[input] ✅ macOS 辅助功能 (Accessibility) 权限已启用，可正常注入远程键鼠输入\n", stdout)

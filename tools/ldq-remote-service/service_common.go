@@ -13,24 +13,24 @@ import (
 const (
 	ServiceName        = "LdqRemoteService"
 	legacyServiceName  = "LdqTunnelService"
-	ServiceDisplayName = "LDQ Remote Service"
-	ServiceDescription = "LDQ 低延迟远程桌面与串流服务 (SYSTEM 会话托管，支持锁屏与 UAC 安全桌面控制)"
+	ServiceDisplayName = "Beyond Bridge Service"
+	ServiceDescription = "BB远控 · Beyond Bridge — 跨越距离的连接。低延迟远程桌面与串流服务。"
 )
 
 type ServiceInstallOptions struct {
-	ServiceExePath      string // Optional explicit service binary path (must be ldq-remote-service, never desktop GUI).
-	ServerAddr          string
-	RelayServers        []RelayServerEntry
-	Room                string
-	Token               string
-	ServerToken         string
-	TargetAddr          string
-	StreamTargetAddr    string
-	DisableAutoStreamer bool
-	BindIP              string
-	UseUPnP             bool
-	StateDir            string
-	AllowClients        []string
+	ServiceExePath       string // Optional explicit service binary path (must be ldq-remote-service, never desktop GUI).
+	ServerAddr           string
+	RelayServers         []RelayServerEntry
+	Room                 string
+	Token                string
+	ServerToken          string
+	TargetAddr           string
+	StreamTargetAddr     string
+	DisableAutoStreamer  bool
+	BindIP               string
+	UseUPnP              bool
+	StateDir             string
+	AllowClients         []string
 	StrictMTLS           bool
 	AutoPinClients       bool
 	DelayedAutoStart     bool

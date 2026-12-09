@@ -55,7 +55,7 @@ type darwinUpdatePlan struct {
 	PkgKind       string // "zip_staged" | "dmg" | "tar_gz" | "pkg"
 	PkgPath       string // staged extracted dir (zip_staged) or installer/archive file path
 	CleanupDir    string // temp download root removed after completion
-	TargetAppPath string // e.g. /Applications/LDQ远程.app or ~/Desktop/LDQ远程.app
+	TargetAppPath string // e.g. /Applications/BB远控.app or ~/Desktop/BB远控.app
 	AppPID        int
 	ConsoleUID    int
 	ConsoleUser   string
@@ -132,8 +132,8 @@ trap cleanup EXIT
 
 find_app_bundle() {
   local base="$1"
-  if [ -d "$base/LDQ远程.app" ]; then
-    printf '%s\n' "$base/LDQ远程.app"
+  if [ -d "$base/BB远控.app" ]; then
+    printf '%s\n' "$base/BB远控.app"
     return 0
   fi
   local found
@@ -317,12 +317,12 @@ if [ -n "$FOUND_PKG" ] && [ -f "$FOUND_PKG" ]; then
     echo "ERROR: pkg installer failed for $FOUND_PKG"
     exit 1
   fi
-  if [ ! -d "$FINAL_APP" ] && [ -d "/Applications/LDQ远程.app" ]; then
-    FINAL_APP="/Applications/LDQ远程.app"
+  if [ ! -d "$FINAL_APP" ] && [ -d "/Applications/BB远控.app" ]; then
+    FINAL_APP="/Applications/BB远控.app"
   fi
 else
   if [ -z "$TARGET_APP" ]; then
-    TARGET_APP="/Applications/LDQ远程.app"
+    TARGET_APP="/Applications/BB远控.app"
     FINAL_APP="$TARGET_APP"
   fi
   PARENT_DIR="$(/usr/bin/dirname "$TARGET_APP")"

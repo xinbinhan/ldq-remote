@@ -1430,7 +1430,7 @@ fun AccessibilityPermissionGuideDialog(
           ) {
             AccessibilityGuideStepItem(
               step = "1",
-              text = "点击下方「前往无障碍设置」，进入已安装的服务并尝试点击「LDQ远程 全局快捷键拦截」。",
+              text = "点击下方「前往无障碍设置」，进入已安装的服务并尝试点击「BB远控 全局快捷键拦截」。",
             )
             AccessibilityGuideStepItem(
               step = "2",

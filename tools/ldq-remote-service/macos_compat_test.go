@@ -287,7 +287,7 @@ func TestHostOSPropagationAcrossProbePairAndPrivacy(t *testing.T) {
 }
 
 func TestLaunchdPlistRoundTripWithSpecialChars(t *testing.T) {
-	exe := `/Applications/LDQ Remote & Co.app/Contents/MacOS/ldq-remote-service`
+	exe := `/Applications/Beyond Bridge & Co.app/Contents/MacOS/ldq-remote-service`
 	args := []string{
 		"service",
 		"run",
@@ -350,14 +350,14 @@ func TestLaunchdPlistRoundTripWithSpecialChars(t *testing.T) {
 		Token:            "tok",
 		StateDir:         DarwinSystemStateDir,
 		DefaultLoginUser: "demo-user",
-		DarwinAppExeDir:  "/Applications/LDQ远程.app/Contents/MacOS",
+		DarwinAppExeDir:  "/Applications/BB远控.app/Contents/MacOS",
 	}
 	builtArgs, err := BuildServiceRunArgs(opts)
 	if err != nil {
 		t.Fatalf("BuildServiceRunArgs: %v", err)
 	}
 	parsedBack := ParseServiceRunArgs(builtArgs[2:])
-	if parsedBack.DefaultLoginUser != "demo-user" || parsedBack.DarwinAppExeDir != "/Applications/LDQ远程.app/Contents/MacOS" {
+	if parsedBack.DefaultLoginUser != "demo-user" || parsedBack.DarwinAppExeDir != "/Applications/BB远控.app/Contents/MacOS" {
 		t.Fatalf("darwin meta roundtrip mismatch: %+v", parsedBack)
 	}
 }
@@ -401,7 +401,7 @@ func TestMacKeymapBijectionAndSwapCmdCtrl(t *testing.T) {
 }
 
 func TestLaunchdPlistOptionsAndParseFull(t *testing.T) {
-	exe := `/Applications/LDQ远程.app/Contents/MacOS/ldq-remote`
+	exe := `/Applications/BB远控.app/Contents/MacOS/ldq-remote`
 	rawDesktop, err := RenderLaunchAgentPlistWithOptions(LaunchAgentOptions{
 		Label:                  "com.ldq.remote.desktop",
 		ExePath:                exe,
@@ -432,7 +432,7 @@ func TestLaunchdPlistOptionsAndParseFull(t *testing.T) {
 
 	rawManualSvc, err := RenderLaunchAgentPlistWithOptions(LaunchAgentOptions{
 		Label:                  LaunchdAgentLabel,
-		ExePath:                `/Applications/LDQ远程.app/Contents/MacOS/ldq-remote-service`,
+		ExePath:                `/Applications/BB远控.app/Contents/MacOS/ldq-remote-service`,
 		Args:                   []string{"service", "run"},
 		RunAtLoad:              false,
 		KeepAlive:              false,
@@ -530,7 +530,7 @@ func TestLaunchdPlistAssociatedBundlesAndNoLogPath(t *testing.T) {
 
 func TestResolveDarwinInstallAppDir(t *testing.T) {
 	root := t.TempDir()
-	newMacOSDir := filepath.Join(root, "Applications", "LDQ远程.app", "Contents", "MacOS")
+	newMacOSDir := filepath.Join(root, "Applications", "BB远控.app", "Contents", "MacOS")
 	oldMacOSDir := filepath.Join(root, "Downloads", "LDQ远程.app", "Contents", "MacOS")
 	sysBinDir := filepath.Join(root, "Library", "Application Support", "ldq-remote", "bin")
 	if err := os.MkdirAll(newMacOSDir, 0o755); err != nil {
@@ -566,13 +566,13 @@ func TestResolveDarwinInstallAppDir(t *testing.T) {
 	}
 
 	// 3. Deleted explicit directory -> falls back to discoveredDir.
-	deletedDir := filepath.Join(root, "Deleted", "LDQ远程.app", "Contents", "MacOS")
+	deletedDir := filepath.Join(root, "Deleted", "BB远控.app", "Contents", "MacOS")
 	if got := resolveDarwinInstallAppDir(deletedDir, sysSvcExe, newMacOSDir); got != newMacOSDir {
 		t.Fatalf("resolveDarwinInstallAppDir(deleted explicit) = %q, want %q", got, newMacOSDir)
 	}
 
 	// 4. Bundle with streamer placed in Contents/Helpers satisfies darwinAppExeDirHasBundleBinaries.
-	helpersBundle := filepath.Join(root, "HelpersOnly", "LDQ远程.app", "Contents")
+	helpersBundle := filepath.Join(root, "HelpersOnly", "BB远控.app", "Contents")
 	helpersMacOS := filepath.Join(helpersBundle, "MacOS")
 	helpersDir := filepath.Join(helpersBundle, "Helpers")
 	if err := os.MkdirAll(helpersMacOS, 0o755); err != nil {

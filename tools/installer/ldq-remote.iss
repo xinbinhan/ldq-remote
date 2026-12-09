@@ -1,4 +1,4 @@
-﻿; LDQ Remote Windows Installer Script (Inno Setup 6 Unicode)
+﻿; Beyond Bridge Windows Installer Script (Inno Setup 6 Unicode)
 
 #ifndef MyRepoRoot
   #define MyRepoRoot "..\.."
@@ -21,13 +21,14 @@
 
 [Setup]
 AppId={{6F5A2E4C-9E3B-4B4A-9A91-2B7F8D6A4C10}
-AppName=LDQ远程
+AppName=BB远控
 AppVersion={#MyAppVersion}
-AppVerName=LDQ远程 {#MyAppVersionTag}
-AppPublisher=LDQ
+AppVerName=BB远控 {#MyAppVersionTag}
+AppPublisher=Beyond Bridge
 DefaultDirName={code:GetDefaultInstallDir}
 DirExistsWarning=no
-DefaultGroupName=LDQ远程
+DefaultGroupName=BB远控
+UsePreviousGroup=no
 AllowNoIcons=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
@@ -41,16 +42,16 @@ ArchitecturesInstallIn64BitMode=x64compatible
 #endif
 SetupIconFile={#MyRepoRoot}\tools\ldq-remote\assets\ldq-remote.ico
 UninstallDisplayIcon={app}\ldq-remote.exe
-UninstallDisplayName=LDQ远程 {#MyAppVersionTag}
+UninstallDisplayName=BB远控 {#MyAppVersionTag}
 OutputDir={#MyRepoRoot}\dist
-OutputBaseFilename=ldq-remote-{#MyAppVersionTag}-windows-{#MyArch}-setup
+OutputBaseFilename=beyond-bridge-{#MyAppVersionTag}-windows-{#MyArch}-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 VersionInfoVersion={#MyWinVer}
-VersionInfoCompany=LDQ
-VersionInfoProductName=LDQ远程
-VersionInfoDescription=LDQ远程安装程序
+VersionInfoCompany=Beyond Bridge
+VersionInfoProductName=BB远控
+VersionInfoDescription=BB远控安装程序
 CloseApplications=force
 CloseApplicationsFilter=ldq-remote.exe,ldq-remote-viewer.exe,ldq-remote-streamer.exe
 RestartApplications=no
@@ -59,7 +60,7 @@ RestartApplications=no
 Name: "chinesesimplified"; MessagesFile: "compiler:Default.isl,{#MyRepoRoot}\tools\installer\ChineseSimplified.isl"
 
 [Messages]
-BeveledLabel=LDQ远程 {#MyAppVersionTag}
+BeveledLabel=BB远控 {#MyAppVersionTag}
 
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"
@@ -77,15 +78,20 @@ Source: "{#MyStageDir}\vdd\*"; DestDir: "{app}\vdd"; Flags: ignoreversion recurs
 #endif
 
 [Icons]
-Name: "{group}\LDQ远程"; Filename: "{app}\ldq-remote.exe"
-Name: "{group}\卸载 LDQ远程"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\LDQ远程"; Filename: "{app}\ldq-remote.exe"; Tasks: desktopicon
+Name: "{group}\BB远控"; Filename: "{app}\ldq-remote.exe"
+Name: "{group}\卸载 BB远控"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\BB远控"; Filename: "{app}\ldq-remote.exe"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LdqRemoteDesktop"; ValueData: """{app}\ldq-remote.exe"" -minimized"; Tasks: autostart; Flags: uninsdeletevalue
 
+[InstallDelete]
+Type: files; Name: "{autodesktop}\LDQ远程.lnk"
+Type: files; Name: "{autoprograms}\LDQ远程\LDQ远程.lnk"
+Type: files; Name: "{autoprograms}\LDQ远程\卸载 LDQ远程.lnk"
+
 [Run]
-Filename: "{app}\ldq-remote.exe"; Description: "打开 LDQ远程主界面"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\ldq-remote.exe"; Description: "打开 BB远控主界面"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 var
@@ -195,7 +201,7 @@ begin
   if DetectedPortableDir <> '' then
     Result := DetectedPortableDir
   else
-    Result := ExpandConstant('{autopf}\LDQ Remote');
+    Result := ExpandConstant('{autopf}\Beyond Bridge');
 end;
 
 function IsProcessRunning(const ExeName: string): Boolean;
@@ -319,7 +325,7 @@ begin
     if not Exec(ExpandConstant('{app}\ldq-remote-service.exe'), 'vdd install -if-missing', '', SW_HIDE, ewWaitUntilTerminated, Rc) then
     begin
       if not WizardSilent then
-        MsgBox('主程序已安装完成，但未能自动启动虚拟显示器驱动安装。' #13#10 '您稍后可在「LDQ远程 -> 高级设置」中点击「安装 / 修复驱动」完成安装。', mbInformation, MB_OK);
+        MsgBox('主程序已安装完成，但未能自动启动虚拟显示器驱动安装。' #13#10 '您稍后可在「BB远控 -> 高级设置」中点击「安装 / 修复驱动」完成安装。', mbInformation, MB_OK);
     end
     else if Rc = 3010 then
     begin
@@ -330,9 +336,9 @@ begin
       if not WizardSilent then
       begin
         #if MyArch == "arm64"
-        MsgBox('主程序已安装完成，但虚拟显示器驱动未能自动安装（错误码 ' + IntToStr(Rc) + '，Windows ARM64 需开启测试模式或禁用驱动强制签名）。' #13#10 '您稍后可在「LDQ远程 -> 高级设置」中点击「安装 / 修复驱动」按向导完成授权。', mbInformation, MB_OK);
+        MsgBox('主程序已安装完成，但虚拟显示器驱动未能自动安装（错误码 ' + IntToStr(Rc) + '，Windows ARM64 需开启测试模式或禁用驱动强制签名）。' #13#10 '您稍后可在「BB远控 -> 高级设置」中点击「安装 / 修复驱动」按向导完成授权。', mbInformation, MB_OK);
         #else
-        MsgBox('主程序已安装完成，但虚拟显示器驱动未能自动安装（错误码 ' + IntToStr(Rc) + '）。' #13#10 '若此前刚卸载过旧版驱动或正在等待系统更新，请先重启一次电脑，再打开「LDQ远程 -> 高级设置」点击「安装 / 修复驱动」。', mbInformation, MB_OK);
+        MsgBox('主程序已安装完成，但虚拟显示器驱动未能自动安装（错误码 ' + IntToStr(Rc) + '）。' #13#10 '若此前刚卸载过旧版驱动或正在等待系统更新，请先重启一次电脑，再打开「BB远控 -> 高级设置」点击「安装 / 修复驱动」。', mbInformation, MB_OK);
         #endif
       end;
     end;
@@ -352,7 +358,7 @@ begin
       if (not Exec(ExpandConstant('{app}\ldq-remote-service.exe'), SyncArgs, '', SW_HIDE, ewWaitUntilTerminated, Rc)) or (Rc <> 0) then
       begin
         if not WizardSilent then
-          MsgBox('后台服务配置同步或启动未完成（错误码 ' + IntToStr(Rc) + '），请在打开 LDQ远程 后点击「启动服务」。', mbError, MB_OK);
+          MsgBox('后台服务配置同步或启动未完成（错误码 ' + IntToStr(Rc) + '），请在打开 BB远控 后点击「启动服务」。', mbError, MB_OK);
       end;
     end;
 

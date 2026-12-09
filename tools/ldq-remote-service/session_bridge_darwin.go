@@ -551,12 +551,14 @@ func resolveSessionStreamerExecutable(appExeDir, sessMode string) (string, error
 	sysBinDir := filepath.Join(DarwinSystemStateDir, "bin")
 	if sessMode == "loginwindow" {
 		addExe(sysBinDir)
+		addExe("/Applications/BB远控.app/Contents/MacOS")
 		addExe("/Applications/LDQ远程.app/Contents/MacOS")
 		addExe(appExeDir)
 	} else {
 		// In logged-in Aqua session, prefer the app bundle executable so macOS reuses the user's
-		// existing TCC Screen Recording & Accessibility permissions granted on LDQ远程.app.
+		// existing TCC Screen Recording & Accessibility permissions granted on BB远控.app.
 		addExe(appExeDir)
+		addExe("/Applications/BB远控.app/Contents/MacOS")
 		addExe("/Applications/LDQ远程.app/Contents/MacOS")
 		if selfExe, err := os.Executable(); err == nil {
 			addExe(filepath.Dir(selfExe))

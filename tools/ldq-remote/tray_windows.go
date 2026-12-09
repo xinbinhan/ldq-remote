@@ -127,7 +127,7 @@ type TrayController struct {
 func StartTray(cb TrayCallbacks) (*TrayController, error) {
 	tc := &TrayController{
 		statusLabel: "状态：检测中...",
-		tip:         "LDQ远程桌面服务控制台",
+		tip:         "BB远控桌面服务控制台",
 		callbacks:   cb,
 		doneCh:      make(chan struct{}),
 	}
@@ -207,7 +207,7 @@ func (t *TrayController) runLoop(readyCh chan<- error) {
 	t.taskbarMsg = uint32(tbMsg)
 
 	classNamePtr, _ := windows.UTF16PtrFromString(fmt.Sprintf("LdqRemoteTrayClass_%d", windows.GetCurrentThreadId()))
-	titlePtr, _ := windows.UTF16PtrFromString("LDQ Remote Tray")
+	titlePtr, _ := windows.UTF16PtrFromString("Beyond Bridge Tray")
 
 	wndProc := syscall.NewCallback(func(hwnd windows.Handle, msg uint32, wParam, lParam uintptr) uintptr {
 		return t.handleWindowMsg(hwnd, msg, wParam, lParam)
@@ -342,7 +342,7 @@ func (t *TrayController) showContextMenu(hwnd windows.Handle) {
 	statusText := t.statusLabel
 	t.mu.RUnlock()
 
-	appendTrayMenuItem(hMenu, mfString, menuCmdOpen, "打开 LDQ远程控制台")
+	appendTrayMenuItem(hMenu, mfString, menuCmdOpen, "打开 BB远控控制台")
 	_, _, _ = procSetMenuDefaultItem.Call(uintptr(hMenu), uintptr(menuCmdOpen), 0)
 	appendTrayMenuItem(hMenu, mfString|mfGrayed, 0, statusText)
 	appendTrayMenuItem(hMenu, mfSeparator, 0, "")

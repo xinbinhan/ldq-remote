@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	firewallRuleName        = "LDQ Remote Service"
+	firewallRuleName        = "Beyond Bridge Service"
 	legacyFirewallRuleName  = "LDQ Tunnel Service"
 	maxServiceLogBytes      = 5 * 1024 * 1024
 	wtsConsoleConnectEvent  = 1

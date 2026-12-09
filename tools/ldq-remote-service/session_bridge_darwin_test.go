@@ -62,7 +62,7 @@ func TestAgentLogForwarderBuffersAndStreams(t *testing.T) {
 }
 
 func TestResolveDarwinAquaSessionAgentExePrefersAppBundle(t *testing.T) {
-	appMacOS := filepath.Join(t.TempDir(), "LDQ远程.app", "Contents", "MacOS")
+	appMacOS := filepath.Join(t.TempDir(), "BB远控.app", "Contents", "MacOS")
 	if err := os.MkdirAll(appMacOS, 0o755); err != nil {
 		t.Fatal(err)
 	}

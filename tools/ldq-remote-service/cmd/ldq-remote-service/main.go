@@ -28,7 +28,7 @@ func main() {
 
 	switch os.Args[1] {
 	case "version", "-v", "--version", "-version":
-		fmt.Printf("LDQ Remote Service %s\n", tunnel.AppVersion)
+		fmt.Printf("Beyond Bridge Service %s\n", tunnel.AppVersion)
 		return
 	case "server":
 		runServer(ctx, os.Args[2:])

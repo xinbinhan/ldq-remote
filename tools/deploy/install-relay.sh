@@ -1,5 +1,5 @@
 #!/bin/sh
-# LDQ Remote 中继服务跨 Linux 发行版自动部署 / 升级 / 卸载脚本
+# Beyond Bridge 中继服务跨 Linux 发行版自动部署 / 升级 / 卸载脚本
 # 兼容 systemd (Debian/Ubuntu/CentOS/RHEL/Rocky/Fedora/Arch/openSUSE/Amazon Linux)、
 # OpenRC (Alpine/Gentoo/Devuan)、SysVinit (update-rc.d/chkconfig) 及 OpenWrt procd。
 # 用法示例：
@@ -85,7 +85,7 @@ die() {
 
 print_usage() {
   cat <<'EOF'
-LDQ Remote 中继服务自动部署脚本 (支持 systemd / OpenRC / SysVinit / OpenWrt procd)
+Beyond Bridge 中继服务自动部署脚本 (支持 systemd / OpenRC / SysVinit / OpenWrt procd)
 
 用法:
   sh install-relay.sh [选项]
@@ -673,7 +673,7 @@ write_env_and_wrapper() {
   chmod 755 "$CONFIG_DIR" "$LOG_DIR"
 
   {
-    printf '# LDQ Remote 中继服务配置 (修改后请重启服务生效)\n'
+    printf '# Beyond Bridge 中继服务配置 (修改后请重启服务生效)\n'
     printf 'LISTEN=%s\n' "$(shell_quote "$LISTEN_ADDR")"
     printf 'PROBE_LISTEN=%s\n' "$(shell_quote "$PROBE_LISTEN")"
     printf 'TOKEN=%s\n' "$(shell_quote "$TOKEN")"
@@ -783,7 +783,7 @@ write_cli_wrapper() {
 
 show_help() {
   cat <<'HELP_EOF'
-LDQ Remote 中继服务管理工具 (ldq-relay)
+Beyond Bridge 中继服务管理工具 (ldq-relay)
 
 用法:
   ldq-relay <命令|选项>
@@ -911,7 +911,7 @@ run_manage_script() {
 }
 
 fallback_status() {
-  printf '=== LDQ Remote Relay 运行状态 (精简视图) ===\n'
+  printf '=== Beyond Bridge Relay 运行状态 (精简视图) ===\n'
   if [ -x "$BIN_PATH" ]; then
     ver="$("$BIN_PATH" version 2>/dev/null || echo '未知')"
     printf '安装路径 : %s (%s)\n' "$BIN_PATH" "$ver"
@@ -1094,7 +1094,7 @@ install_service_unit() {
       fi
       cat > "$unit_path" <<EOF
 [Unit]
-Description=LDQ Remote P2P Signaling & Transparent Relay Server
+Description=Beyond Bridge P2P Signaling & Transparent Relay Server
 After=network-online.target
 Wants=network-online.target
 
@@ -1124,8 +1124,8 @@ EOF
       cat > "$init_path" <<EOF
 #!/sbin/openrc-run
 
-name="LDQ Remote Relay"
-description="LDQ Remote P2P Signaling & Transparent Relay Server"
+name="Beyond Bridge Relay"
+description="Beyond Bridge P2P Signaling & Transparent Relay Server"
 command="${ENTRY_PATH}"
 command_user="${SERVICE_USER}"
 command_background=true
@@ -1178,7 +1178,7 @@ EOF
 # Required-Stop:     \$network \$remote_fs
 # Default-Start:     2 3 4 5
 # Default-Stop:      0 1 6
-# Short-Description: LDQ Remote Relay Server
+# Short-Description: Beyond Bridge Relay Server
 ### END INIT INFO
 
 NAME="${DEFAULT_SERVICE_NAME}"
@@ -1346,7 +1346,7 @@ fetch_release_binary() {
 
 run_status() {
   init_sys="$(detect_init_system)"
-  printf '=== LDQ Remote Relay 运行状态 ===\n'
+  printf '=== Beyond Bridge Relay 运行状态 ===\n'
   printf '系统环境 : %s (%s, init=%s)\n' "$(detect_distro)" "$(detect_arch)" "$init_sys"
   if [ -x "$BIN_PATH" ]; then
     ver="$("$BIN_PATH" version 2>/dev/null || echo '未知')"
@@ -1493,7 +1493,7 @@ run_install() {
 
   installed_ver="$("$BIN_PATH" version 2>/dev/null || echo '未知')"
   printf '\n========================================================\n'
-  printf 'LDQ Remote 中继服务部署成功！\n'
+  printf 'Beyond Bridge 中继服务部署成功！\n'
   printf '  程序版本 : %s\n' "$installed_ver"
   printf '  运行用户 : %s\n' "$SERVICE_USER"
   printf '  监听端口 : %s (UDP)\n' "$LISTEN_ADDR"

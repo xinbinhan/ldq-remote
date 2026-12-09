@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Beyond Bridge</string>
+    <string name="accessibility_service_label">Beyond Bridge keyboard shortcuts</string>
+    <string name="accessibility_service_description">Forward keyboard shortcuts only while the remote session is active.</string>
+</resources>

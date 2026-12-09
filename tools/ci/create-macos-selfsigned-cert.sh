@@ -5,7 +5,7 @@ set -euo pipefail
 # for signing macOS releases so TCC (Screen Recording / Accessibility) remains
 # pinned to "identifier + certificate leaf" across app updates instead of ad-hoc cdhash.
 
-CN="LDQ Remote Code Signing"
+CN="Beyond Bridge Code Signing"
 DAYS=7300
 OUT_DIR="${HOME}/.config/ldq-remote-signing"
 P12_PASSWORD="${LDQ_MACOS_P12_PASSWORD:-}"
@@ -17,7 +17,7 @@ usage() {
 Usage: create-macos-selfsigned-cert.sh [options]
 
 Options:
-  --cn <name>              Certificate Common Name (default: "LDQ Remote Code Signing")
+  --cn <name>              Certificate Common Name (default: "Beyond Bridge Code Signing")
   --days <days>            Validity days (default: 7300 / ~20 years)
   --out-dir <dir>          Output directory outside git repo (default: ~/.config/ldq-remote-signing)
   --prefix <name>          Output file basename (default: ldq-macos-codesign)
@@ -63,7 +63,7 @@ prompt = no
 
 [ dn ]
 CN = ${CN}
-O = LDQ Remote
+O = Beyond Bridge
 
 [ v3_codesign ]
 keyUsage = critical, digitalSignature

@@ -710,16 +710,16 @@ func (a *App) syncTraySummary(snap DashboardSnapshot) {
 	switch {
 	case snap.PipeConnected && snap.HostRunning:
 		label = fmt.Sprintf("状态：运行中 · %s", snap.Config.Room)
-		tip = "LDQ远程：运行中 (" + snap.Config.Room + ")"
+		tip = "BB远控：运行中 (" + snap.Config.Room + ")"
 	case snap.ServiceRunning:
 		label = fmt.Sprintf("状态：运行中 (%s)", snap.Config.Room)
-		tip = "LDQ远程：服务运行中"
+		tip = "BB远控：服务运行中"
 	case snap.ServiceInstalled:
 		label = "状态：服务已停止"
-		tip = "LDQ远程：服务已停止"
+		tip = "BB远控：服务已停止"
 	default:
 		label = "状态：未安装后台服务"
-		tip = "LDQ远程：未安装服务"
+		tip = "BB远控：未安装服务"
 	}
 	a.tray.UpdateState(TrayState{
 		Online:           online,

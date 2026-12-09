@@ -1,29 +1,29 @@
 <div align="center">
 
-<img src="./docs/logo.svg" alt="LDQ Remote Logo" width="88" />
+<img src="./tools/branding/app-icon.png" alt="Beyond Bridge Logo" width="88" />
 
-# LDQ远程
+# BB远控
+
+**Beyond Bridge · 跨越距离的连接**
 
 **P2P 跨平台远程桌面 · 支持串流 / RDP · 支持自建中继**
 
-[![GitHub Release](https://img.shields.io/github/v/release/LDQONJ/ldq-remote?include_prereleases&style=flat-square)](https://github.com/LDQONJ/ldq-remote/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/LDQONJ/ldq-remote?include_prereleases&style=flat-square)](https://github.com/xinbinhan/ldq-remote/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Android%20%7C%20Linux%20Relay-black?style=flat-square)](#-下载与部署)
 
 </div>
 
-<p align="center">
-  <img src="./docs/images/banner.png" alt="LDQ Remote Preview" width="820" />
-</p>
 
-**LDQ远程** 是一套面向个人与自建节点场景的跨平台远程桌面方案，包含 **Windows 客户端/被控端**、**macOS 客户端/被控端**、**Android 客户端** 与 **Linux 中转服务端**。
+
+**BB远控** 是一套面向个人与自建节点场景的跨平台远程桌面方案，包含 **Windows 客户端/被控端**、**macOS 客户端/被控端**、**Android 客户端** 与 **Linux 中转服务端**。
 
 ---
 
 ### 快速上手
 
-1. **下载安装**：前往 **[GitHub Releases](https://github.com/LDQONJ/ldq-remote/releases)** 下载对应安装包。
-2. **Windows 被控端**：打开LDQ远程设置界面，设置或随机生成房间密钥，添加自建中转服务器地址与密钥（或点击同步免费 P2P 节点），并勾选挂载到「本机被控」，仅局域网连接可以不用配置中转节点。保存应用使服务运行生效。
+1. **下载安装**：前往 **[GitHub Releases](https://github.com/xinbinhan/ldq-remote/releases)** 下载对应安装包。
+2. **Windows 被控端**：打开BB远控设置界面，设置或随机生成房间密钥，添加自建中转服务器地址与密钥（或点击同步免费 P2P 节点），并勾选挂载到「本机被控」，仅局域网连接可以不用配置中转节点。保存应用使服务运行生效。
 3. **macOS 被控端**：除了 **Windows 被控端** 需要执行的步骤外，还需要授予 **录屏与系统录音**、**辅助功能** 两项系统权限。
 4. **控制端（安卓/Windows/macOS）**：Windows 被控端点击「+ 添加配对设备」，在 Android 端或另一台 Windows 端选择「+ 配对电脑」，扫描二维码即可自动完成所有配置，配对码方式公网配对需要选择被控端挂载的中转节点，局域网配对无需选择中转节点。
 5. **自建中转服务端（可选）**：
@@ -217,3 +217,5 @@ flowchart LR
    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=ldqonj/ldq-remote&type=date&legend=top-left" />
  </picture>
 </a>
+
+本项目基于 [LDQONJ/ldq-remote](https://github.com/LDQONJ/ldq-remote) 修改，保留原有许可证与第三方声明。

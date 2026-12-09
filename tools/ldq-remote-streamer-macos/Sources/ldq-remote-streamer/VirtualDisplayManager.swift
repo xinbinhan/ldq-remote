@@ -621,7 +621,7 @@ final class MacVirtualDisplayManager {
         )
         let effPrivacy = privacyGate.allowed
         if let denyReason = privacyGate.denyReason {
-            fputs("[vdd] ⚠️ 隐私屏暂不遮黑物理屏 (\(denyReason))，请确认辅助功能权限已授予 LDQ远程 且虚拟屏为主显示器\n", stdout)
+            fputs("[vdd] ⚠️ 隐私屏暂不遮黑物理屏 (\(denyReason))，请确认辅助功能权限已授予 BB远控 且虚拟屏为主显示器\n", stdout)
             fflush(stdout)
         }
 
@@ -682,7 +682,7 @@ final class MacVirtualDisplayManager {
         lock.unlock()
 
         if let denyReason = privacyGate.denyReason {
-            fputs("[vdd] ⚠️ 隐私屏暂不遮黑物理屏 (\(denyReason))，请确认辅助功能权限已授予 LDQ远程 且虚拟屏为主显示器\n", stdout)
+            fputs("[vdd] ⚠️ 隐私屏暂不遮黑物理屏 (\(denyReason))，请确认辅助功能权限已授予 BB远控 且虚拟屏为主显示器\n", stdout)
             fflush(stdout)
         }
 

@@ -9,9 +9,9 @@ import (
 )
 
 func TestDarwinElevationQuoting(t *testing.T) {
-	path := "/Users/demo user/Desktop/LDQ远程's.app/Contents/MacOS/ldq-remote-service"
+	path := "/Users/demo user/Desktop/BB远控's.app/Contents/MacOS/ldq-remote-service"
 	quoted := shellQuotePOSIX(path)
-	wantShell := `'/Users/demo user/Desktop/LDQ远程'\''s.app/Contents/MacOS/ldq-remote-service'`
+	wantShell := `'/Users/demo user/Desktop/BB远控'\''s.app/Contents/MacOS/ldq-remote-service'`
 	if quoted != wantShell {
 		t.Fatalf("shellQuotePOSIX = %q, want %q", quoted, wantShell)
 	}
@@ -49,7 +49,7 @@ func TestQueryDarwinBinaryFileMetaWithoutExec(t *testing.T) {
 }
 
 func TestResolveDarwinBundleHelperPath(t *testing.T) {
-	appContents := filepath.Join(t.TempDir(), "LDQ远程.app", "Contents")
+	appContents := filepath.Join(t.TempDir(), "BB远控.app", "Contents")
 	macOSDir := filepath.Join(appContents, "MacOS")
 	helpersDir := filepath.Join(appContents, "Helpers")
 	if err := os.MkdirAll(macOSDir, 0o755); err != nil {

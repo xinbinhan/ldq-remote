@@ -235,7 +235,7 @@ fun PairHostDialog(
             color = TextPrimary,
           )
           Text(
-            text = "在电脑端「LDQ远程」点击「配对新设备」后扫码或输入配对码",
+            text = "在电脑端「BB远控」点击「配对新设备」后扫码或输入配对码",
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary,
           )
@@ -283,7 +283,7 @@ fun PairHostDialog(
               if (rawUri.startsWith("ldq://pair", ignoreCase = true)) {
                 submitPair(qrUri = rawUri)
               } else {
-                errorText = "检测到非「LDQ远程」配对二维码，请扫描电脑端「LDQ远程」上的二维码"
+                errorText = "检测到非「BB远控」配对二维码，请扫描电脑端「BB远控」上的二维码"
               }
             },
           )

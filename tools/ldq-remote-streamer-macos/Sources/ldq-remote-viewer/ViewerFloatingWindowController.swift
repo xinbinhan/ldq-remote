@@ -91,7 +91,7 @@ private enum FloatingCursorCache {
 }
 
 private final class FloatingOverlayView: NSView {
-    var titleText: String = "LDQ远程" {
+    var titleText: String = "BB远控" {
         didSet { needsDisplay = true }
     }
     var audioEnabled: Bool = true {
@@ -401,7 +401,7 @@ private final class FloatingOverlayView: NSView {
         let labelWidth = max(40.0, bounds.width - pad * 2.0)
         let labelRect = NSRect(x: pad, y: bounds.height - pad - labelHeight, width: labelWidth, height: labelHeight)
         let trimmed = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let displayTitle = trimmed.isEmpty ? "LDQ远程" : trimmed
+        let displayTitle = trimmed.isEmpty ? "BB远控" : trimmed
 
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
@@ -812,7 +812,7 @@ final class ViewerFloatingWindowController: NSObject {
 
     private func updateTitle(_ title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        overlayView.titleText = trimmed.isEmpty ? "LDQ远程" : trimmed
+        overlayView.titleText = trimmed.isEmpty ? "BB远控" : trimmed
     }
 
     // MARK: - Screen & Geometry Helpers

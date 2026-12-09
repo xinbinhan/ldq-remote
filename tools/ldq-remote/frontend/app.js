@@ -622,7 +622,7 @@ function renderPairingPanel(res) {
   dot.className = "dot dot-success";
   countdownTag.textContent = formatCountdown(st.remainingSec);
   countdownTag.className = st.remainingSec <= 30 ? "tag tag-warn mono" : "tag tag-success mono";
-  hint.textContent = "打开控制端「LDQ远程」→ 点击「添加配对电脑」，扫码或输入右侧配对码即可自动配对";
+  hint.textContent = "打开控制端「BB远控」→ 点击「添加配对电脑」，扫码或输入右侧配对码即可自动配对";
   const formattedPin = st.formattedPinCode || st.pinCode || "----- -----";
   document.getElementById("pairingPinDisplay").textContent = formattedPin;
   const zoomPin = document.getElementById("qrZoomPin");
@@ -1598,7 +1598,7 @@ function wireEvents() {
         },
         {
           title: "第 2 步：重启回桌面后确认虚拟屏状态",
-          desc: "重启上线后打开 LDQ远程，多数情况下虚拟屏已自动变为「虚拟屏就绪」；若仍提示未就绪，再点击一次「安装 / 修复驱动」即可。",
+          desc: "重启上线后打开 BB远控，多数情况下虚拟屏已自动变为「虚拟屏就绪」；若仍提示未就绪，再点击一次「安装 / 修复驱动」即可。",
         },
       ],
       testsigning: [
@@ -1827,7 +1827,7 @@ function wireEvents() {
       }
       const targetName = kind === "screen" ? "屏幕录制" : "辅助功能";
       const ok = kind === "screen" ? perms?.screenRecordingGranted : perms?.accessibilityGranted;
-      showToast(ok ? `${targetName}权限已开启` : `请在系统设置中勾选 LDQ远程 的「${targetName}」权限`, !ok);
+      showToast(ok ? `${targetName}权限已开启` : `请在系统设置中勾选 BB远控 的「${targetName}」权限`, !ok);
     } catch (err) {
       showToast(`打开隐私设置失败：${err?.message || err}`, true);
     }
@@ -4514,7 +4514,7 @@ function renderExtendPopover() {
     if (onlineDevs.length === 0) {
       const empty = document.createElement("div");
       empty.className = "extend-empty-hint";
-      empty.textContent = "暂无可连接设备，请在已配对平板或手机打开「LDQ远程」";
+      empty.textContent = "暂无可连接设备，请在已配对平板或手机打开「BB远控」";
       onlineList.appendChild(empty);
     } else {
       onlineDevs.forEach((dev) => {
@@ -5344,7 +5344,7 @@ function updateRemoteStatusBanner() {
   const rem = filePaneState.remote;
   let text = "";
   if (rem.unsupported) {
-    text = "当前对端版本暂不支持文件传输，请升级对方 LDQ 远程端后重试。";
+    text = "当前对端版本暂不支持文件传输，请升级对方 BB远控端后重试。";
   } else if (rem.permissionDenied) {
     text = rem.permissionHint || "对端权限不足：请在对方设备上授予所有文件访问权限。";
   } else if (rem.error && !rem.loading) {

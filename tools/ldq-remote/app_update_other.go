@@ -90,7 +90,9 @@ func launchDarwinSelfUpdater(pkgKind, pkgPath, cleanupDir, hintAppDir string) er
 		targetApp = resolveDarwinEnclosingAppBundle(exePath)
 	}
 	if targetApp == "" {
-		if _, err := os.Stat("/Applications/LDQ远程.app"); err == nil {
+		if _, err := os.Stat("/Applications/BB远控.app"); err == nil {
+			targetApp = "/Applications/BB远控.app"
+		} else if _, err := os.Stat("/Applications/LDQ远程.app"); err == nil {
 			targetApp = "/Applications/LDQ远程.app"
 		} else {
 			return exec.Command("open", pkgPath).Start()
