@@ -17,6 +17,6 @@ zig c++ -target aarch64-windows-gnu -std=c++20 -O2 -s -DUNICODE -D_UNICODE -DWIN
   tools/ldq-remote-viewer/shortcut_interceptor.cpp ^
   build/obj/ldq-remote-viewer/ldq_viewer_arm64.res ^
   -o build\stage\windows-arm64\ldq-remote-viewer.exe ^
-  -luser32 -lgdi32 -ld2d1 -ldwrite -lwindowscodecs -liphlpapi -lole32 -loleaut32 -luuid -limm32 -lws2_32 -lshell32 -ld3d11 -ldxgi -lmfplat -lmfuuid -lmf -lmmdevapi || exit /b 1
+  -luser32 -ladvapi32 -lgdi32 -ld2d1 -ldwrite -lwindowscodecs -liphlpapi -lole32 -loleaut32 -luuid -limm32 -lws2_32 -lshell32 -ld3d11 -ldxgi -lmfplat -lmfuuid -lmf -lmmdevapi || exit /b 1
 echo Built build\stage\windows-arm64\ldq-remote-viewer.exe
 exit /b 0

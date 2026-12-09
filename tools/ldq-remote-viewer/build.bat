@@ -19,7 +19,7 @@ cl /nologo /O2 /EHsc /std:c++20 /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEA
   tools\ldq-remote-viewer\remote_audio_player.cpp ^
   tools\ldq-remote-viewer\hud_overlay.cpp ^
   tools\ldq-remote-viewer\shortcut_interceptor.cpp ^
-  /link /SUBSYSTEM:WINDOWS build\obj\ldq-remote-viewer\ldq_viewer.res user32.lib gdi32.lib d2d1.lib dwrite.lib windowscodecs.lib iphlpapi.lib ole32.lib oleaut32.lib uuid.lib imm32.lib ws2_32.lib shell32.lib d3d11.lib dxgi.lib mfplat.lib mfuuid.lib mf.lib mmdevapi.lib || exit /b 1
+  /link /SUBSYSTEM:WINDOWS build\obj\ldq-remote-viewer\ldq_viewer.res user32.lib advapi32.lib gdi32.lib d2d1.lib dwrite.lib windowscodecs.lib iphlpapi.lib ole32.lib oleaut32.lib uuid.lib imm32.lib ws2_32.lib shell32.lib d3d11.lib dxgi.lib mfplat.lib mfuuid.lib mf.lib mmdevapi.lib || exit /b 1
 echo Built build\stage\windows-amd64\ldq-remote-viewer.exe
 exit /b 0
 
