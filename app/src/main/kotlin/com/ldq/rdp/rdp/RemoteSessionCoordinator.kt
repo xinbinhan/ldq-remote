@@ -227,6 +227,7 @@ object RemoteSessionCoordinator {
   )
 
   private val mainHandler = Handler(Looper.getMainLooper())
+  private val previewScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val lock = Any()
 
   @Volatile private var currentSession: ActiveSession? = null
@@ -704,7 +705,7 @@ object RemoteSessionCoordinator {
     if (bitmap.isRecycled || profileId.isBlank()) return
     val height = (bitmap.height * 320.0 / bitmap.width.coerceAtLeast(1)).roundToInt().coerceIn(1, 640)
     val compact = Bitmap.createScaledBitmap(bitmap, 320, height, true)
-    scope.launch(Dispatchers.IO) {
+    previewScope.launch {
       runCatching {
         val bytes = java.io.ByteArrayOutputStream()
         compact.compress(Bitmap.CompressFormat.JPEG, 80, bytes)
