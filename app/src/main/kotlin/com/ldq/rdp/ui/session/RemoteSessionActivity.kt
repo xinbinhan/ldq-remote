@@ -47,7 +47,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +73,6 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -83,7 +81,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,7 +113,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1374,7 +1370,7 @@ class RemoteSessionActivity : ComponentActivity() {
     val streamParamsChanged =
       updated.width != prevProfile.width ||
         updated.height != prevProfile.height ||
-        (streamResolutionMismatch && updated.clientScalePercent == prevProfile.clientScalePercent) ||
+        streamResolutionMismatch ||
         updated.streamFps != prevProfile.streamFps ||
         updated.targetBitrateMbps != prevProfile.targetBitrateMbps ||
         updated.streamScalePercent != prevProfile.streamScalePercent ||
@@ -1662,14 +1658,6 @@ private fun RemoteSessionScreen(
   var panelPage by remember { mutableStateOf(ControlPanelPage.HOME) }
   var expandResPicker by remember { mutableStateOf(false) }
   var expandScalePicker by remember { mutableStateOf(false) }
-  var clientPanX by remember(profile.id) { mutableFloatStateOf(0f) }
-  var clientPanY by remember(profile.id) { mutableFloatStateOf(0f) }
-  val clientZoomEnabled = profile.isMacOsHost && profile.sessionProtocol == SessionProtocol.DIRECT_STREAM && !extendState.enabled
-  val clientZoom = if (clientZoomEnabled) profile.resolvedDisplayScale().coerceAtLeast(100) else 100
-  LaunchedEffect(profile.clientScalePercent, remoteWidth, remoteHeight) {
-    clientPanX = 0f
-    clientPanY = 0f
-  }
   var expandProtocolConfig by remember { mutableStateOf(false) }
   var expandPortForward by remember { mutableStateOf(false) }
   var networkInlineNotice by remember { mutableStateOf<String?>(null) }
@@ -1799,8 +1787,8 @@ private fun RemoteSessionScreen(
   var pendingFps by remember(profile.streamFps) {
     mutableIntStateOf(profile.streamFps)
   }
-  var pendingScalePercent by remember(profile.id, profile.hostOs, profile.clientScalePercent, profile.scalePercent, profile.streamScalePercent, profile.sessionProtocol) {
-    mutableIntStateOf(profile.resolvedDisplayScale())
+  var pendingScalePercent by remember(profile.id, profile.scalePercent, profile.streamScalePercent, profile.sessionProtocol) {
+    mutableIntStateOf(profile.resolvedUnifiedScale())
   }
   var pendingBitrateMbps by remember(profile.targetBitrateMbps) {
     mutableIntStateOf(profile.targetBitrateMbps)
@@ -2016,7 +2004,7 @@ private fun RemoteSessionScreen(
     }
 
     BoxWithConstraints(
-      modifier = Modifier.fillMaxSize().then(if (clientZoomEnabled) Modifier.clipToBounds() else Modifier),
+      modifier = Modifier.fillMaxSize(),
       contentAlignment = Alignment.Center,
     ) {
       val containerW = maxWidth.value.coerceAtLeast(1f)
@@ -2027,14 +2015,6 @@ private fun RemoteSessionScreen(
         Modifier.fillMaxWidth().aspectRatio(desktopAspect)
       } else {
         Modifier.fillMaxHeight().aspectRatio(desktopAspect)
-      }
-      val fittedWidth = if (desktopAspect >= viewAspect) containerW else containerH * desktopAspect
-      val fittedHeight = if (desktopAspect >= viewAspect) containerW / desktopAspect else containerH
-      val fittedWidthPx = with(imeDensity) { fittedWidth.dp.toPx() }
-      val fittedHeightPx = with(imeDensity) { fittedHeight.dp.toPx() }
-      val clientTransform = with(imeDensity) {
-        StreamViewport.resolve(clientZoom, maxWidth.toPx(), maxHeight.toPx(),
-          fittedWidthPx, fittedHeightPx, clientPanX, clientPanY)
       }
 
       val cwPx = with(imeDensity) { maxWidth.toPx() }
@@ -2236,14 +2216,10 @@ private fun RemoteSessionScreen(
       }
 
       Box(
-        // Enlarge native layout as well as video so touch and cursor coordinates stay aligned.
-        modifier = (if (clientZoomEnabled) fittedModifier.wrapContentSize(unbounded = true)
-          .requiredSize((fittedWidth * clientTransform.scale).dp, (fittedHeight * clientTransform.scale).dp)
-          else fittedModifier).graphicsLayer {
-            val liveBasePan = if (snapBaseOnFirstFrame) desiredRestingPanPx else panAnimatable.value
-            translationX = clientTransform.x
-            translationY = clientTransform.y - (liveBasePan * effectiveImeProgress).coerceAtLeast(0f)
-          },
+        modifier = fittedModifier.graphicsLayer {
+          val liveBasePan = if (snapBaseOnFirstFrame) desiredRestingPanPx else panAnimatable.value
+          translationY = -(liveBasePan * effectiveImeProgress).coerceAtLeast(0f)
+        },
       ) {
         key(profile.sessionProtocol, renderSurfaceResetEpoch) {
           AndroidView(
@@ -2272,7 +2248,7 @@ private fun RemoteSessionScreen(
           factory = onCreateCursorView,
           update = { overlay ->
             overlay.setRemoteScalePercent(
-              if (extendState.enabled) extendState.scalePercent else if (profile.isMacOsHost) 0 else profile.resolvedUnifiedScale(),
+              if (extendState.enabled) extendState.scalePercent else profile.resolvedUnifiedScale(),
             )
           },
           modifier = Modifier.fillMaxSize(),
@@ -2293,32 +2269,6 @@ private fun RemoteSessionScreen(
                 alpha = if (activeTransitionSnap != null) transitionCoverAlpha.value else 1f
               },
           )
-        }
-      }
-      if (clientZoomEnabled && clientZoom > 100 && !toolbarExpanded && !imeEngaged) {
-        Surface(
-          modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 52.dp),
-          shape = RoundedCornerShape(18.dp), color = SurfaceSubtle.copy(alpha = 0.94f),
-          border = BorderStroke(1.dp, HairlineBorder),
-        ) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-              text = "拖动移动画面 · $clientZoom%", color = TextPrimary,
-              style = MaterialTheme.typography.labelMedium,
-              modifier = Modifier.pointerInput(clientZoom, cwPx, chPx, fittedWidthPx, fittedHeightPx) {
-                detectDragGestures { change, delta ->
-                  change.consume()
-                  val current = StreamViewport.resolve(clientZoom, cwPx, chPx,
-                    fittedWidthPx, fittedHeightPx, clientPanX, clientPanY)
-                  val next = StreamViewport.resolve(clientZoom, cwPx, chPx,
-                    fittedWidthPx, fittedHeightPx, current.x + delta.x, current.y + delta.y)
-                  clientPanX = next.x
-                  clientPanY = next.y
-                }
-              }.padding(horizontal = 14.dp, vertical = 12.dp),
-            )
-            TextButton(onClick = { onApplySettings(profile.withDisplayScale(0), false) }) { Text("还原") }
-          }
         }
       }
     }
@@ -2608,7 +2558,7 @@ private fun RemoteSessionScreen(
             cleanServer != profile.tunnelServer) ||
           (effectivePendingTransport == TransportMode.DIRECT_TCP &&
             (cleanHost != profile.host || parsedPendingPort != profile.port))
-      val scaleChanged = pendingScalePercent != profile.resolvedDisplayScale()
+      val scaleChanged = pendingScalePercent != profile.resolvedUnifiedScale()
       val rdpEncodingChanged =
         pendingProtocol == SessionProtocol.RDP &&
           (pendingCodecMode != profile.codecMode ||
@@ -2964,7 +2914,7 @@ private fun RemoteSessionScreen(
                       Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
                         val connectedRes = (sessionState as? RdpSessionState.Connected)?.takeIf { liveResolutionMismatch }
                         PanelNavRow(
-                          title = if (profile.isMacOsHost) "串流分辨率" else "分辨率",
+                          title = "分辨率",
                           value = if (connectedRes != null) {
                             "${pendingWidth}×$pendingHeight (当前 ${connectedRes.width}×${connectedRes.height})"
                           } else {
@@ -2997,7 +2947,7 @@ private fun RemoteSessionScreen(
                         }
                         HorizontalDivider(color = HairlineBorder.copy(alpha = 0.65f))
                         PanelNavRow(
-                          title = if (profile.isMacOsHost) "客户端显示缩放" else "显示缩放",
+                          title = "显示缩放",
                           value = if (pendingScalePercent <= 0) "默认 (100%)" else "$pendingScalePercent%",
                           expanded = expandScalePicker,
                           onClick = {
@@ -3005,10 +2955,6 @@ private fun RemoteSessionScreen(
                             if (expandScalePicker) expandResPicker = false
                           },
                         )
-                        if (profile.isMacOsHost) {
-                          Text("仅缩放客户端画面；Mac 本机显示设置不变。",
-                            style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        }
                         if (expandScalePicker) {
                           FlowRow(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
@@ -3094,7 +3040,7 @@ private fun RemoteSessionScreen(
                       }
                     }
 
-                    if (pendingProtocol == SessionProtocol.DIRECT_STREAM && !profile.isMacOsHost) {
+                    if (pendingProtocol == SessionProtocol.DIRECT_STREAM) {
                       Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -3849,7 +3795,7 @@ private fun RemoteSessionScreen(
                     pendingWidth = profile.width
                     pendingHeight = profile.height
                     pendingFps = profile.streamFps
-                    pendingScalePercent = profile.resolvedDisplayScale()
+                    pendingScalePercent = profile.resolvedUnifiedScale()
                     pendingBitrateMbps = profile.targetBitrateMbps
                     pendingCodecMode = profile.codecMode
                     pendingTransportMode = profile.transportMode
@@ -3932,7 +3878,7 @@ private fun RemoteSessionScreen(
                       lockOnDisconnect = pendingLockOnDisconnect,
                       touchInputMode = pendingTouchInputMode,
                       mouseSensitivity = pendingMouseSensitivity,
-                    ).withDisplayScale(pendingScalePercent)
+                    ).withUnifiedScale(pendingScalePercent)
                     val updated = if (sessionRelayPool.isNotEmpty() && (pendingRelayPoolIds.isNotEmpty() || cleanServer.isBlank())) {
                       bindProfileToRelayPool(baseProfile, pendingRelayPoolIds, sessionRelayPool)
                     } else if (cleanServer == profile.tunnelServer.trim()) {
