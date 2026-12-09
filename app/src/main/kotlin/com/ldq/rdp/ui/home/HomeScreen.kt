@@ -1292,95 +1292,112 @@ private fun HeaderBar(
   onPairHost: () -> Unit,
   onOpenSettings: () -> Unit,
 ) {
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Column(
-      modifier = Modifier.weight(1f).padding(end = 12.dp),
-      verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-      Row(
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+  BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    val title: @Composable () -> Unit = {
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
       ) {
+        Row(
+          verticalAlignment = Alignment.Bottom,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Text(
+            text = "BB远控",
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = TextPrimary,
+          )
+          Text(
+            text = "v${BuildConfig.VERSION_NAME}",
+            maxLines = 1,
+            softWrap = false,
+            style = MaterialTheme.typography.labelMedium,
+            color = TextMuted,
+            modifier = Modifier.padding(bottom = 3.dp),
+          )
+        }
         Text(
-          text = "BB远控",
-          style = MaterialTheme.typography.headlineMedium,
-          fontWeight = FontWeight.SemiBold,
-          color = TextPrimary,
-        )
-        Text(
-          text = "v${BuildConfig.VERSION_NAME}",
-          style = MaterialTheme.typography.labelMedium,
+          text = "Beyond Bridge · 跨越距离的连接",
+          style = MaterialTheme.typography.labelSmall,
           color = TextMuted,
-          modifier = Modifier.padding(bottom = 3.dp),
-        )
-      }
-      Text(
-        text = "Beyond Bridge · 跨越距离的连接",
-        style = MaterialTheme.typography.labelSmall,
-        color = TextMuted,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-      if (!warningSubtitle.isNullOrBlank()) {
-        Text(
-          text = warningSubtitle,
-          style = MaterialTheme.typography.bodySmall,
-          color = StatusWarning,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
-      }
+        if (!warningSubtitle.isNullOrBlank()) {
+          Text(
+            text = warningSubtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = StatusWarning,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
     }
 
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      OutlinedButton(
-        onClick = onOpenSettings,
-        modifier = Modifier.height(38.dp),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, HairlineBorder),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+    }
+    val actions: @Composable () -> Unit = {
+
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
       ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        OutlinedButton(
+          onClick = onOpenSettings,
+          modifier = Modifier.height(38.dp),
+          shape = RoundedCornerShape(10.dp),
+          border = BorderStroke(1.dp, HairlineBorder),
+          contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
         ) {
-          if (hasUpdateBadge) {
-            StatusDot(color = StatusSuccess)
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            if (hasUpdateBadge) {
+              StatusDot(color = StatusSuccess)
+            }
+            Text(
+              text = "设置",
+              style = MaterialTheme.typography.labelLarge,
+              color = TextSecondary,
+              maxLines = 1,
+              softWrap = false,
+            )
           }
+        }
+
+        Button(
+          onClick = onPairHost,
+          modifier = Modifier.height(38.dp),
+          shape = RoundedCornerShape(10.dp),
+          colors = ButtonDefaults.buttonColors(
+            containerColor = AccentWhite,
+            contentColor = AccentOnWhite,
+          ),
+          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+        ) {
           Text(
-            text = "设置",
+            text = "+ 配对电脑",
             style = MaterialTheme.typography.labelLarge,
-            color = TextSecondary,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
           )
         }
+    }
+    }
+    if (maxWidth < 480.dp) {
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        title()
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { actions() }
       }
-
-      Button(
-        onClick = onPairHost,
-        modifier = Modifier.height(38.dp),
-        shape = RoundedCornerShape(10.dp),
-        colors = ButtonDefaults.buttonColors(
-          containerColor = AccentWhite,
-          contentColor = AccentOnWhite,
-        ),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-      ) {
-        Text(
-          text = "+ 配对电脑",
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.SemiBold,
-          maxLines = 1,
-          softWrap = false,
-        )
+    } else {
+      Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.weight(1f).padding(end = 12.dp)) { title() }
+        actions()
       }
     }
   }
@@ -2794,8 +2811,10 @@ private fun ProfileSectionEditorFields(
             "连接时熄灭电脑物理显示器，断开自动恢复"
           },
           checked = form.privacyScreen && form.useVirtualDisplay,
-          enabled = form.useVirtualDisplay,
-          onCheckedChange = { form.privacyScreen = it },
+          onCheckedChange = {
+            form.privacyScreen = it
+            if (it) form.useVirtualDisplay = true
+          },
         )
         MinimalSwitchRow(
           title = "断开连接后自动锁屏",

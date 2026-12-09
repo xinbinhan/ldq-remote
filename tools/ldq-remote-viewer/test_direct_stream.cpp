@@ -1513,6 +1513,17 @@ void testHudControlPanelSubLabels() {
   assert(hud.hasPanelHitLabel(L"Cmd 键"));
   assert(!hud.hasPanelHitLabel(L"Win 键"));
   assert(!hud.hasPanelHitLabel(L"Ctrl+Alt+Del"));
+  assert(hud.hasPanelHitLabel(L"切换屏幕"));
+  assert(hud.panelHitIndexForTest(L"切换屏幕") > hud.panelHitIndexForTest(L"同步剪贴板"));
+  assert(hud.clickPanelItemForTest(L"显示与画质"));
+  assert(hud.hasPanelHitLabel(L"切换实体显示器"));
+  assert(hud.clickPanelItemForTest(L"‹ 返回"));
+  cfg.useVirtualDisplay = false;
+  cfg.privacyScreen = false;
+  hud.updateState(cfg, ViewerTelemetry{}, 1920, 1080, true, false, false, false, {}, false);
+  assert(hud.clickPanelItemForTest(L"安全与隐私"));
+  assert(hud.clickPanelItemForTest(L"隐私屏模式"));
+  assert(hud.clickPanelItemForTest(L"‹ 返回"));
   cfg.hostOs = "";
   hud.updateState(cfg, ViewerTelemetry{}, 1920, 1080, true, false, false, false, {}, false);
   assert(hud.clickPanelItemForTest(L"安全与隐私"));

@@ -291,6 +291,7 @@ class SwitchableRdpEngine(
   }
 
   override fun switchRemoteDisplay() = currentEngine().switchRemoteDisplay()
+  override fun switchRemoteSpace() = currentEngine().switchRemoteSpace()
 
   override fun setClientAudioMuted(muted: Boolean) {
     currentEngine().setClientAudioMuted(muted)

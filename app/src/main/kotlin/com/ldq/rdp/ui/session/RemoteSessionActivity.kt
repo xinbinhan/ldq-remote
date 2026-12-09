@@ -825,6 +825,9 @@ class RemoteSessionActivity : ComponentActivity() {
           },
           onSendWinKey = { if (!isEffectiveViewOnly()) engine.sendWinKeyTap() },
           onSendCtrlAltDel = { if (!isEffectiveViewOnly()) engine.sendCtrlAltDel() },
+          onSwitchRemoteSpace = {
+            if (!isEffectiveViewOnly() && currentProfile.isMacOsHost) engine.switchRemoteSpace()
+          },
           onSwitchRemoteDisplay = {
             if (!isEffectiveViewOnly() && !session.isExtendMode && currentProfile.isMacOsHost) {
               applyProfileSettings(currentProfile.copy(useVirtualDisplay = false, privacyScreen = false), false)
@@ -1593,6 +1596,7 @@ private fun RemoteSessionScreen(
   onClearTransitionSnapshot: (Long) -> Unit,
   onSendWinKey: () -> Unit,
   onSendCtrlAltDel: () -> Unit,
+  onSwitchRemoteSpace: () -> Unit,
   onSwitchRemoteDisplay: () -> Unit,
   onSyncClipboard: () -> Unit,
   onApplySettings: (ConnectionProfile, Boolean) -> Unit,
@@ -2830,9 +2834,9 @@ private fun RemoteSessionScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                       ) {
                         if (profile.isMacOsHost) {
-                          PanelActionChip(label = "切换屏幕", enabled = !viewOnly && !extendState.enabled, onClick = onSwitchRemoteDisplay, modifier = Modifier.weight(1f))
                           PanelActionChip(label = "Cmd 键", enabled = !viewOnly, onClick = onSendWinKey, modifier = Modifier.weight(1f))
                           PanelActionChip(label = "同步剪贴板", onClick = onSyncClipboard, modifier = Modifier.weight(1f))
+                          PanelActionChip(label = "切换屏幕", enabled = !viewOnly, onClick = onSwitchRemoteSpace, modifier = Modifier.weight(1f))
                         } else {
                           PanelActionChip(label = "Win 键", enabled = !viewOnly, onClick = onSendWinKey, modifier = Modifier.weight(0.9f))
                           PanelActionChip(label = "Ctrl+Alt+Del", enabled = !viewOnly, onClick = onSendCtrlAltDel, modifier = Modifier.weight(1.25f))
@@ -2893,6 +2897,10 @@ private fun RemoteSessionScreen(
                   }
 
                   ControlPanelPage.DISPLAY -> {
+                    if (profile.isMacOsHost && pendingProtocol == SessionProtocol.DIRECT_STREAM) {
+                      PanelActionChip(label = "切换实体显示器", enabled = !viewOnly && !extendState.enabled,
+                        onClick = onSwitchRemoteDisplay, modifier = Modifier.fillMaxWidth())
+                    }
                     Surface(
                       modifier = Modifier.fillMaxWidth(),
                       shape = RoundedCornerShape(12.dp),
@@ -3237,8 +3245,10 @@ private fun RemoteSessionScreen(
                             "连接时熄灭电脑物理显示器，断开自动恢复"
                           },
                           checked = pendingPrivacyScreen && pendingVirtualDisplay,
-                          enabled = pendingVirtualDisplay,
-                          onCheckedChange = { pendingPrivacyScreen = it },
+                          onCheckedChange = {
+                            pendingPrivacyScreen = it
+                            if (it) pendingVirtualDisplay = true
+                          },
                         )
                         HorizontalDivider(color = HairlineBorder.copy(alpha = 0.65f))
                         MinimalSwitchRow(

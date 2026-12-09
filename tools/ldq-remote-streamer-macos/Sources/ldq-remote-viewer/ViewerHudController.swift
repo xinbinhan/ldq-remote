@@ -2004,11 +2004,24 @@ final class ViewerHudController: NSObject {
                     self?.showToast("已同步本地剪贴板到远程主机")
                     self?.setTransientStatusNotice("已同步本地剪贴板到远程主机", duration: 4.0)
                 }
+                let switchBtn = CallbackButton.pill("切换屏幕", palette: palette, isActionChip: true, fontSize: 11.5, minHeight: 32) { [weak self] in
+                    self?.delegate?.hudDidRequestSpecialAction(SpecialAction.nextSpace)
+                    self?.showToast("正在切换桌面 / 全屏应用")
+                }
                 row.distribution = .fillProportionally
-                [cmdBtn, tabBtn, spotBtn, clipBtn].forEach {
+                [cmdBtn, clipBtn, switchBtn].forEach {
                     $0.setContentHuggingPriority(.defaultLow, for: .horizontal)
                     row.addArrangedSubview($0)
                 }
+                // Keep the primary action row compact on narrow remote-control panels.
+                let extraRow = NSStackView(views: [tabBtn, spotBtn])
+                extraRow.orientation = .horizontal
+                extraRow.distribution = .fillEqually
+                extraRow.spacing = 6
+                stack.addArrangedSubview(row)
+                row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+                stack.addArrangedSubview(extraRow)
+                extraRow.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
             } else {
                 let winBtn = CallbackButton.pill("Win 键", palette: palette, isActionChip: true, fontSize: 11.5, minHeight: 32) { [weak self] in
                     self?.delegate?.hudDidRequestSpecialAction(SpecialAction.winTap)
@@ -2026,22 +2039,9 @@ final class ViewerHudController: NSObject {
                 cadBtn.widthAnchor.constraint(equalTo: winBtn.widthAnchor, multiplier: 1.25 / 0.90).isActive = true
                 clipBtn.widthAnchor.constraint(equalTo: winBtn.widthAnchor, multiplier: 1.05 / 0.90).isActive = true
             }
-            stack.addArrangedSubview(row)
-            row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        }
-
-        if config.isHostDarwin {
-            addCard(paddingH: 10, paddingV: 8) { stack in
-                let switchBtn = CallbackButton.pill("切换屏幕", palette: palette, isActionChip: true, fontSize: 11.5, minHeight: 32) { [weak self] in
-                    guard let self else { return }
-                    self.config.useVirtualDisplay = false
-                    self.config.privacyScreen = false
-                    self.delegate?.hudDidUpdateConfig(self.config, sendToRemote: true, saveToBridge: true)
-                    self.delegate?.hudDidRequestSpecialAction(SpecialAction.nextPhysicalDisplay)
-                    self.showToast("正在切换实体屏幕")
-                }
-                stack.addArrangedSubview(switchBtn)
-                switchBtn.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+            if !config.isHostDarwin {
+                stack.addArrangedSubview(row)
+                row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
             }
         }
 
@@ -2082,6 +2082,19 @@ final class ViewerHudController: NSObject {
 
     private func buildDisplayPage() {
         let isStream = hudIsStreamSession(config)
+        if config.isHostDarwin && isStream {
+            addCard(paddingH: 10, paddingV: 8) { stack in
+                let button = CallbackButton.pill("切换实体显示器", palette: palette, isActionChip: true, fontSize: 11.5, minHeight: 32) { [weak self] in
+                    guard let self else { return }
+                    self.config.useVirtualDisplay = false
+                    self.config.privacyScreen = false
+                    self.delegate?.hudDidUpdateConfig(self.config, sendToRemote: true, saveToBridge: true)
+                    self.delegate?.hudDidRequestSpecialAction(SpecialAction.nextPhysicalDisplay)
+                }
+                stack.addArrangedSubview(button)
+            }
+        }
+
 
         addCard(paddingH: 10, paddingV: 2) { stack in
             var items: [NSView] = []
@@ -2293,19 +2306,18 @@ final class ViewerHudController: NSObject {
                 return
             }
 
-            let privSub = config.useVirtualDisplay
-                ? (isMacHost ? "连接时黑色遮罩覆盖 Mac 物理屏幕并锁住光标，断开自动恢复"
-                             : "连接时熄灭电脑物理显示器，断开自动恢复")
-                : "需先开启「虚拟屏模式」后可用"
+            let privSub = isMacHost
+                ? "自动开启虚拟显示器并遮黑 Mac 物理屏幕，断开自动恢复"
+                : "自动开启虚拟显示器并熄灭物理屏幕，断开自动恢复"
             let privRow = HudUiFactory.makeToggleRow(
                 title: "隐私屏模式",
                 subtitle: privSub,
                 isOn: config.useVirtualDisplay && config.privacyScreen,
-                isEnabled: config.useVirtualDisplay,
                 palette: palette
             ) { [weak self] on in
                 guard let self else { return }
                 self.config.privacyScreen = on
+                if on { self.config.useVirtualDisplay = true }
                 self.delegate?.hudDidUpdateConfig(self.config, sendToRemote: true, saveToBridge: true)
             }
 

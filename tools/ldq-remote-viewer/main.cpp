@@ -1906,6 +1906,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
   hudCb.onToggleFloating = [&]() {
     applyFloatingMode(app.get(), !app->isFloating);
   };
+  hudCb.onSwitchRemoteSpace = [&]() {
+    if (!app->isDirectStream) return;
+    app->directStream.switchRemoteSpace();
+    setTransientStatusNotice(app.get(), "正在切换桌面 / 全屏应用", 4000);
+  };
   hudCb.onSwitchRemoteDisplay = [&]() {
     if (!app->isDirectStream) return;
     app->cfg.useVirtualDisplay = false;

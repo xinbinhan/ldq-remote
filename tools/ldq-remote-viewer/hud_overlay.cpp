@@ -1932,15 +1932,17 @@ void HudOverlay::rebuildPanelLayout(int dpi) {
       const bool isMacHost = (cfg_.hostOs == "darwin" || cfg_.hostOs == "macos" || cfg_.hostOs == "mac");
       if (isStream) {
         if (isMacHost) {
-          int w0 = (innerW - btnGap) / 2;
-          int w1 = (innerW - btnGap) - w0;
-          const int widths[2] = {w0, w1};
-          const struct { const wchar_t* label; HitItem::Action action; } chips[2] = {
+          int w0 = (innerW - btnGap * 2) / 3;
+          int w1 = w0;
+          int w2 = innerW - btnGap * 2 - w0 - w1;
+          const int widths[3] = {w0, w1, w2};
+          const struct { const wchar_t* label; HitItem::Action action; } chips[3] = {
               {L"Cmd 键", HitItem::Action::SEND_WIN},
               {L"同步剪贴板", HitItem::Action::SYNC_CLIPBOARD},
+              {L"切换屏幕", HitItem::Action::SWITCH_REMOTE_SPACE},
           };
           int bx = pad + cardPadX;
-          for (int i = 0; i < 2; ++i) {
+          for (int i = 0; i < 3; ++i) {
             HitItem btn{};
             btn.rc = {bx, innerY, bx + widths[i], innerY + btnH};
             btn.action = chips[i].action;
@@ -1949,13 +1951,6 @@ void HudOverlay::rebuildPanelLayout(int dpi) {
             panelHits_.push_back(btn);
             bx += widths[i] + btnGap;
           }
-          innerY += btnH + scalePx(10, dpi);
-          HitItem switchScreen{};
-          switchScreen.rc = {pad + cardPadX, innerY, panelW_ - pad - cardPadX, innerY + btnH};
-          switchScreen.action = HitItem::Action::SWITCH_REMOTE_DISPLAY;
-          switchScreen.style = HitItem::Style::ACTION_CHIP;
-          switchScreen.label = L"切换屏幕";
-          panelHits_.push_back(switchScreen);
           innerY += btnH + scalePx(10, dpi);
         } else {
           // Weighted single row matching Android HOME action card: Win 键 / Ctrl+Alt+Del / 同步剪贴板
@@ -2048,6 +2043,16 @@ void HudOverlay::rebuildPanelLayout(int dpi) {
     }
   } else if (activeTab_ == 1) {
     // --- PAGE 1: 显示与画质 ---
+    if (isStream && (cfg_.hostOs == "darwin" || cfg_.hostOs == "macos" || cfg_.hostOs == "mac")) {
+      HitItem button{};
+      button.rc = {pad, cy, panelW_ - pad, cy + scalePx(34, dpi)};
+      button.action = HitItem::Action::SWITCH_REMOTE_DISPLAY;
+      button.style = HitItem::Style::ACTION_CHIP;
+      button.label = L"切换实体显示器";
+      panelHits_.push_back(button);
+      cy += scalePx(46, dpi);
+    }
+
     int cardPadX = scalePx(12, dpi);
 
     // Card 1: Collapsible Resolution + Display Scale Rows
@@ -2205,16 +2210,14 @@ void HudOverlay::rebuildPanelLayout(int dpi) {
 
     const bool isMacHost = (cfg_.hostOs == "darwin" || cfg_.hostOs == "macos" || cfg_.hostOs == "mac");
     if (isStream) {
-      const wchar_t* privSub = cfg_.useVirtualDisplay
-          ? (isMacHost ? L"连接时黑色遮罩覆盖 Mac 物理屏幕并锁住光标，断开自动恢复"
-                       : L"连接时熄灭电脑物理显示器，断开自动恢复")
-          : L"需先开启「虚拟屏模式」后可用";
+      const wchar_t* privSub = isMacHost
+          ? L"自动开启虚拟显示器并遮黑 Mac 物理屏幕，断开自动恢复"
+          : L"自动开启虚拟显示器并熄灭物理屏幕，断开自动恢复";
       addSwitchRow(
           L"隐私屏模式",
           privSub,
           HitItem::Action::TOGGLE_STREAM_PRIVACY,
-          cfg_.useVirtualDisplay && cfg_.privacyScreen,
-          cfg_.useVirtualDisplay);
+          cfg_.useVirtualDisplay && cfg_.privacyScreen);
       addSwitchRow(
           L"断开连接后自动锁屏",
           isMacHost ? L"退出远控后恢复屏幕并锁定 Mac" : L"退出远控后恢复屏幕并锁定 Windows",
@@ -4144,6 +4147,9 @@ void HudOverlay::handlePanelClick(POINT pt) {
     case HitItem::Action::SEND_WIN:
       closePanelAnimated();
       if (callbacks_.onSendWinKey) callbacks_.onSendWinKey();
+      return;
+    case HitItem::Action::SWITCH_REMOTE_SPACE:
+      if (callbacks_.onSwitchRemoteSpace) callbacks_.onSwitchRemoteSpace();
       return;
     case HitItem::Action::SWITCH_REMOTE_DISPLAY:
       if (callbacks_.onSwitchRemoteDisplay) callbacks_.onSwitchRemoteDisplay();

@@ -219,6 +219,8 @@ final class StreamServerRuntime {
         let caretProbe = CaretProbeSession()
         defer { caretProbe.stop() }
         let state = ActiveSessionContext(cfg: initialCfg)
+        let spaceSwitcher = SpaceSwitcher(input: input)
+        defer { spaceSwitcher.cancel() }
 
         let sendPacket: (_ type: UInt8, _ payload: Data) -> Bool = { type, payload in
             let framed = StreamProtocol.encodePacket(type: type, payload: payload)
@@ -635,7 +637,9 @@ final class StreamServerRuntime {
 
                 case MsgType.specialAction.rawValue:
                     if let act = body.first {
-                        if act == SpecialAction.nextPhysicalDisplay {
+                        if act == SpecialAction.nextSpace {
+                            if self.sessionMode != .loginWindow, let geom { spaceSwitcher.next(geometry: geom) }
+                        } else if act == SpecialAction.nextPhysicalDisplay {
                             state.lock.lock()
                             if !state.cfg.extendDisplay && self.sessionMode != .loginWindow {
                                 state.cfg.useVirtualDisplay = false

@@ -1373,6 +1373,10 @@ void DirectStreamHost::sendWinKeyTap() {
   enqueuePacket(stream::MSG_SPECIAL_ACTION, {stream::SPECIAL_WIN_TAP});
 }
 
+void DirectStreamHost::switchRemoteSpace() {
+  enqueuePacket(stream::MSG_SPECIAL_ACTION, {stream::SPECIAL_NEXT_SPACE});
+}
+
 void DirectStreamHost::switchRemoteDisplay() {
   enqueuePacket(stream::MSG_SPECIAL_ACTION, {stream::SPECIAL_NEXT_PHYSICAL_DISPLAY});
 }

@@ -1053,6 +1053,13 @@ class DirectStreamEngine(
     }
   }
 
+  override fun switchRemoteSpace() {
+    if (activeProfile?.isMacOsHost != true) return
+    sendExecutor.execute {
+      sendPacketSync(DirectStreamProtocol.MSG_SPECIAL_ACTION, byteArrayOf(DirectStreamProtocol.SPECIAL_NEXT_SPACE.toByte()))
+    }
+  }
+
   override fun switchRemoteDisplay() {
     val cur = activeProfile ?: return
     if (!cur.isMacOsHost || extendDisplayEnabled) return

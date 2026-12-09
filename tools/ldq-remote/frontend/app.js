@@ -3427,8 +3427,8 @@ function syncRemoteEditorUI() {
   const privSub = document.getElementById("rePrivacyScreenSub");
   if (privSub) {
     privSub.textContent = isMacTarget
-      ? "串流时黑色遮罩覆盖 Mac 物理屏幕并锁住光标，断开自动恢复（需开启虚拟显示器）"
-      : "串流时自动熄灭被控端物理显示器，断开自动恢复（需开启虚拟显示器）";
+      ? "串流时黑色遮罩覆盖 Mac 物理屏幕并锁住光标，断开自动恢复（自动开启虚拟显示器）"
+      : "串流时自动熄灭被控端物理显示器，断开自动恢复（自动开启虚拟显示器）";
   }
 
   const edSub = document.getElementById("remoteEditorSubtitle");
@@ -3486,7 +3486,7 @@ function syncRemoteEditorUI() {
 
   const vddOn = document.getElementById("reVirtualDisplayCheck").checked;
   const privChk = document.getElementById("rePrivacyScreenCheck");
-  privChk.disabled = !vddOn;
+  privChk.disabled = !isStream;
   if (!vddOn) privChk.checked = false;
 
   const hasPinnedFP = Boolean(document.getElementById("rePeerFpInput").value.trim());
@@ -3763,6 +3763,10 @@ function wireRemoteClientEvents() {
     };
   });
   document.getElementById("reVirtualDisplayCheck").addEventListener("change", syncRemoteEditorUI);
+  document.getElementById("rePrivacyScreenCheck").addEventListener("change", (event) => {
+    if (event.target.checked) document.getElementById("reVirtualDisplayCheck").checked = true;
+    syncRemoteEditorUI();
+  });
   document.getElementById("reAutoUnlockCheck").addEventListener("change", syncRemoteEditorUI);
 
   document.getElementById("reControlledToggle")?.addEventListener("click", () => {
