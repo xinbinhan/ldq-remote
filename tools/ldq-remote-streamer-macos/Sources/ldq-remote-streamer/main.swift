@@ -392,7 +392,7 @@ private func runCLI() -> Int32 {
 
     let latencyActivity = ProcessInfo.processInfo.beginActivity(
         options: [.userInitiated, .latencyCritical],
-        reason: "LDQ low-latency remote desktop streaming"
+        reason: "Beyond Bridge low-latency remote desktop streaming"
     )
     defer {
         ProcessInfo.processInfo.endActivity(latencyActivity)

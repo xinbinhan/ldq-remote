@@ -527,7 +527,7 @@ final class MacVirtualDisplayManager {
             Self.persistTopologyBackup(backupSnaps)
 
             let deterministicSerial: UInt32 = lockSerialBase + (extendDisplay ? 2 : 1)
-            let title = extendDisplay ? "LDQ 无线副屏" : "LDQ 虚拟显示器"
+            let title = extendDisplay ? "BB远控 无线副屏" : "BB远控 虚拟显示器"
             guard let created = LdqMacVirtualDisplayBridge(
                 name: title,
                 vendorID: 0x4C44,

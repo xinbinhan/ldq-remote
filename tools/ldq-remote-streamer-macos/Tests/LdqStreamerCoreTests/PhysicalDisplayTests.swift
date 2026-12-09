@@ -2,6 +2,11 @@ import XCTest
 @testable import LdqStreamerCore
 
 final class PhysicalDisplayTests: XCTestCase {
+    func testBrandedAndLegacyVirtualDisplayNamesAreRecognized() {
+        XCTAssertEqual(resolveActiveFloatingScreenIndices(displayNames: ["Built-in", "BB远控 虚拟显示器"]), [1])
+        XCTAssertEqual(resolveActiveFloatingScreenIndices(displayNames: ["LDQ 虚拟显示器", "External"]), [0])
+    }
+
     func testCyclesMainAndExternalDisplaysInStableOrder() {
         let ids: [UInt32] = [42, 7, 21, 7, 0]
         XCTAssertEqual(DisplayMath.resolvePhysicalDisplay(displayIDs: ids, currentID: nil, mainID: 21, advance: false), 21)

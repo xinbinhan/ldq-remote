@@ -711,7 +711,7 @@ func runVddCmd(args []string) {
 }
 
 func printVddUsage() {
-	fmt.Println(`LDQ 虚拟显示驱动 & 隐私屏管理 (支持 x64 ParsecVDA / ARM64 MttVDD)
+	fmt.Println(`BB远控 虚拟显示驱动 & 隐私屏管理 (支持 x64 ParsecVDA / ARM64 MttVDD)
 
 用法 (需以管理员身份运行 PowerShell):
   ldq-remote-service vdd install     安装并配置虚拟屏驱动 (含标准分辨率预设)

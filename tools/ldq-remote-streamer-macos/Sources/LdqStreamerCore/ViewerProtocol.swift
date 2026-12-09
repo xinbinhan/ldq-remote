@@ -1784,11 +1784,11 @@ public func resolveFloatingTargetScreen(
     return bestDistIdx
 }
 
-/// Restricts the floating PiP display pool to `"LDQ 虚拟显示器"` whenever single-screen virtual display
+/// Restricts the floating PiP display pool to the branded virtual display whenever single-screen virtual display
 /// mode is active, preventing the window from sliding onto unstreamed physical monitors.
 public func resolveActiveFloatingScreenIndices(displayNames: [String]) -> [Int] {
     let virtualIndices = displayNames.enumerated().compactMap { idx, name in
-        name == "LDQ 虚拟显示器" ? idx : nil
+        (name == "BB远控 虚拟显示器" || name == "LDQ 虚拟显示器") ? idx : nil
     }
     if !virtualIndices.isEmpty {
         return virtualIndices
