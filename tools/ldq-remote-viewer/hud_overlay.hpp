@@ -20,6 +20,7 @@ struct HudCallbacks {
   std::function<void()> onToggleOrientation;
   std::function<void()> onSendCtrlAltDel;
   std::function<void()> onSendWinKey;
+  std::function<void()> onSwitchRemoteDisplay;
   std::function<void()> onSyncClipboard;
   std::function<void()> onReconnectSession;
   std::function<void(int width, int height, int scalePercent)> onApplyDisplay;
@@ -211,6 +212,7 @@ class HudOverlay {
       TOGGLE_ORIENTATION,
       SEND_CAD,
       SEND_WIN,
+      SWITCH_REMOTE_DISPLAY,
       SYNC_CLIPBOARD,
       RECONNECT_SESSION,
       DISCONNECT,

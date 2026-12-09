@@ -38,6 +38,8 @@ private final class ActiveSessionContext {
     var encoder: VideoEncoder?
     var audioEncoder: AudioStreamEncoder?
     var activeGeometry: DisplayGeometryInfo?
+    var selectedPhysicalDisplayID: CGDirectDisplayID?
+    var switchPhysicalDisplayRequested = false
     var startedLockedOrPreLogin = false
     var startedWithFallbackCanvas = false
     var lastCursorRefHeightPx: UInt16 = 0
@@ -226,6 +228,11 @@ final class StreamServerRuntime {
         }
 
         func startMedia(_ curCfg: StreamSessionConfig) -> Bool {
+            state.lock.lock()
+            let advanceDisplay = state.switchPhysicalDisplayRequested
+            let previousDisplayID = advanceDisplay ? state.activeGeometry?.displayID : state.selectedPhysicalDisplayID
+            state.switchPhysicalDisplayRequested = false
+            state.lock.unlock()
             state.teardownMedia()
             let sessSnap = SessionState.current(mode: self.sessionMode)
             let lockedOrPreLogin = sessSnap.isLockedOrPreLogin
@@ -281,6 +288,17 @@ final class StreamServerRuntime {
                     }
                 } else {
                     state.vddManager.deactivate()
+                    let physicalIDs = MacVirtualDisplayManager.activePhysicalDisplayIDs()
+                    targetDisplayID = DisplayMath.resolvePhysicalDisplay(
+                        displayIDs: physicalIDs, currentID: previousDisplayID,
+                        mainID: CGMainDisplayID(), advance: advanceDisplay
+                    )
+                    state.lock.lock()
+                    state.selectedPhysicalDisplayID = targetDisplayID
+                    state.lock.unlock()
+                    if advanceDisplay, let targetDisplayID {
+                        fputs("[session] switching physical display to \(targetDisplayID)\n", stderr)
+                    }
                     state.vddManager.inputGuard.configure(
                         blockLocalInput: !lockedOrPreLogin && curCfg.blockHostInput,
                         confineToVirtualBoundsPts: nil,
@@ -617,7 +635,17 @@ final class StreamServerRuntime {
 
                 case MsgType.specialAction.rawValue:
                     if let act = body.first {
-                        if act == SpecialAction.disconnectLock {
+                        if act == SpecialAction.nextPhysicalDisplay {
+                            state.lock.lock()
+                            if !state.cfg.extendDisplay && self.sessionMode != .loginWindow {
+                                state.cfg.useVirtualDisplay = false
+                                state.cfg.privacyScreen = false
+                                state.switchPhysicalDisplayRequested = true
+                                state.configDirty = true
+                                state.forceIDR = true
+                            }
+                            state.lock.unlock()
+                        } else if act == SpecialAction.disconnectLock {
                             state.requestStop(lockOnDisconnectExplicit: true)
                         } else if act == SpecialAction.extendDisconnect {
                             state.requestStop(extendDisconnectExplicit: true)

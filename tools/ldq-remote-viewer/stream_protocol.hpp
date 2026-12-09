@@ -88,6 +88,7 @@ enum AudioFlags : uint8_t {
 
 enum SpecialAction : uint8_t {
   SPECIAL_WIN_TAP = 1,
+  SPECIAL_NEXT_PHYSICAL_DISPLAY = 5,
   SPECIAL_CTRL_ALT_DEL = 2,
   SPECIAL_DISCONNECT_LOCK = 3,
 };

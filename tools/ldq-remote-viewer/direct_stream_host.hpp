@@ -81,6 +81,7 @@ class DirectStreamHost {
 
   void sendCtrlAltDel();
   void sendWinKeyTap();
+  void switchRemoteDisplay();
   void requestIdr();
   bool syncClipboardNow();
   void releaseAllHeldKeys();

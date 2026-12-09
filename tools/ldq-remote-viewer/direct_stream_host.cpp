@@ -1373,6 +1373,10 @@ void DirectStreamHost::sendWinKeyTap() {
   enqueuePacket(stream::MSG_SPECIAL_ACTION, {stream::SPECIAL_WIN_TAP});
 }
 
+void DirectStreamHost::switchRemoteDisplay() {
+  enqueuePacket(stream::MSG_SPECIAL_ACTION, {stream::SPECIAL_NEXT_PHYSICAL_DISPLAY});
+}
+
 void DirectStreamHost::requestIdr() {
   needIdrAfterConfig_ = true;
   enqueuePacket(stream::MSG_REQUEST_IDR, {});

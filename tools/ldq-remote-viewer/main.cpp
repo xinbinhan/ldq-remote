@@ -1906,6 +1906,19 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
   hudCb.onToggleFloating = [&]() {
     applyFloatingMode(app.get(), !app->isFloating);
   };
+  hudCb.onSwitchRemoteDisplay = [&]() {
+    if (!app->isDirectStream) return;
+    app->cfg.useVirtualDisplay = false;
+    app->cfg.privacyScreen = false;
+    app->directStream.updateStreamSettings(
+        app->cfg.streamFps, app->cfg.targetBitrateMbps, app->cfg.preferHevc,
+        false, false, app->cfg.redirectAudio, app->cfg.redirectClipboard,
+        app->cfg.lockOnDisconnect, app->cfg.blockHostInput);
+    app->directStream.switchRemoteDisplay();
+    persistViewerConfigToDesktop(app.get());
+    setTransientStatusNotice(app.get(), "正在切换实体屏幕", 4000);
+    refreshHudState(app.get());
+  };
   hudCb.onToggleFloatingSize = [&]() {
     toggleFloatingWindowSize(app.get());
   };

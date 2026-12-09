@@ -1910,6 +1910,7 @@ final class ViewerHudController: NSObject {
             }
             stack.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+
         }
     }
 
@@ -2027,6 +2028,21 @@ final class ViewerHudController: NSObject {
             }
             stack.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+
+        if config.isHostDarwin {
+            addCard(paddingH: 10, paddingV: 8) { stack in
+                let switchBtn = CallbackButton.pill("切换屏幕", palette: palette, isActionChip: true, fontSize: 11.5, minHeight: 32) { [weak self] in
+                    guard let self else { return }
+                    self.config.useVirtualDisplay = false
+                    self.config.privacyScreen = false
+                    self.delegate?.hudDidUpdateConfig(self.config, sendToRemote: true, saveToBridge: true)
+                    self.delegate?.hudDidRequestSpecialAction(SpecialAction.nextPhysicalDisplay)
+                    self.showToast("正在切换实体屏幕")
+                }
+                stack.addArrangedSubview(switchBtn)
+                switchBtn.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+            }
         }
 
         // Category Navigation Rows Card using shared Windows/Android vector icons

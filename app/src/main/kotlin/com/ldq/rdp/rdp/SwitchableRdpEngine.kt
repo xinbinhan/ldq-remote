@@ -290,6 +290,8 @@ class SwitchableRdpEngine(
     currentEngine().sendWinKeyTap()
   }
 
+  override fun switchRemoteDisplay() = currentEngine().switchRemoteDisplay()
+
   override fun setClientAudioMuted(muted: Boolean) {
     currentEngine().setClientAudioMuted(muted)
   }

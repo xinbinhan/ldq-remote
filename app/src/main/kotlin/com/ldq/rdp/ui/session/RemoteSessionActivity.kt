@@ -825,6 +825,12 @@ class RemoteSessionActivity : ComponentActivity() {
           },
           onSendWinKey = { if (!isEffectiveViewOnly()) engine.sendWinKeyTap() },
           onSendCtrlAltDel = { if (!isEffectiveViewOnly()) engine.sendCtrlAltDel() },
+          onSwitchRemoteDisplay = {
+            if (!isEffectiveViewOnly() && !session.isExtendMode && currentProfile.isMacOsHost) {
+              applyProfileSettings(currentProfile.copy(useVirtualDisplay = false, privacyScreen = false), false)
+              engine.switchRemoteDisplay()
+            }
+          },
           onSyncClipboard = {
             engine.forceSyncClipboardToRemote()
             Toast.makeText(this, "已同步手机剪贴板到电脑", Toast.LENGTH_SHORT).show()
@@ -1587,6 +1593,7 @@ private fun RemoteSessionScreen(
   onClearTransitionSnapshot: (Long) -> Unit,
   onSendWinKey: () -> Unit,
   onSendCtrlAltDel: () -> Unit,
+  onSwitchRemoteDisplay: () -> Unit,
   onSyncClipboard: () -> Unit,
   onApplySettings: (ConnectionProfile, Boolean) -> Unit,
   onSwitchTransportMode: (TransportMode) -> Boolean,
@@ -2823,6 +2830,7 @@ private fun RemoteSessionScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                       ) {
                         if (profile.isMacOsHost) {
+                          PanelActionChip(label = "切换屏幕", enabled = !viewOnly && !extendState.enabled, onClick = onSwitchRemoteDisplay, modifier = Modifier.weight(1f))
                           PanelActionChip(label = "Cmd 键", enabled = !viewOnly, onClick = onSendWinKey, modifier = Modifier.weight(1f))
                           PanelActionChip(label = "同步剪贴板", onClick = onSyncClipboard, modifier = Modifier.weight(1f))
                         } else {

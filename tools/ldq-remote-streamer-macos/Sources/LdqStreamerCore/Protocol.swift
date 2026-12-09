@@ -51,6 +51,7 @@ public enum SpecialAction {
     public static let ctrlAltDel: UInt8 = 2
     public static let disconnectLock: UInt8 = 3
     public static let extendDisconnect: UInt8 = 4
+    public static let nextPhysicalDisplay: UInt8 = 5
 }
 
 public enum TouchPhase {

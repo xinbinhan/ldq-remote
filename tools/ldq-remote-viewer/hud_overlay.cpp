@@ -1950,6 +1950,13 @@ void HudOverlay::rebuildPanelLayout(int dpi) {
             bx += widths[i] + btnGap;
           }
           innerY += btnH + scalePx(10, dpi);
+          HitItem switchScreen{};
+          switchScreen.rc = {pad + cardPadX, innerY, panelW_ - pad - cardPadX, innerY + btnH};
+          switchScreen.action = HitItem::Action::SWITCH_REMOTE_DISPLAY;
+          switchScreen.style = HitItem::Style::ACTION_CHIP;
+          switchScreen.label = L"切换屏幕";
+          panelHits_.push_back(switchScreen);
+          innerY += btnH + scalePx(10, dpi);
         } else {
           // Weighted single row matching Android HOME action card: Win 键 / Ctrl+Alt+Del / 同步剪贴板
           int w0 = static_cast<int>(std::lround((innerW - btnGap * 2) * (0.90 / 3.20)));
@@ -4137,6 +4144,9 @@ void HudOverlay::handlePanelClick(POINT pt) {
     case HitItem::Action::SEND_WIN:
       closePanelAnimated();
       if (callbacks_.onSendWinKey) callbacks_.onSendWinKey();
+      return;
+    case HitItem::Action::SWITCH_REMOTE_DISPLAY:
+      if (callbacks_.onSwitchRemoteDisplay) callbacks_.onSwitchRemoteDisplay();
       return;
     case HitItem::Action::TOGGLE_FULLSCREEN:
       closePanel();

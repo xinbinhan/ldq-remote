@@ -1,6 +1,18 @@
 import Foundation
 
 public enum DisplayMath {
+    /// Stable physical-screen order: main screen first, then increasing IDs.
+    /// Missing/unplugged selections and virtual screens fall back to the main screen.
+    public static func resolvePhysicalDisplay(
+        displayIDs: [UInt32], currentID: UInt32?, mainID: UInt32, advance: Bool
+    ) -> UInt32? {
+        let unique = Set(displayIDs.filter { $0 != 0 })
+        let ordered = (unique.contains(mainID) ? [mainID] : []) + unique.filter { $0 != mainID }.sorted()
+        guard let first = ordered.first else { return nil }
+        guard let currentID, let index = ordered.firstIndex(of: currentID) else { return first }
+        return advance ? ordered[(index + 1) % ordered.count] : currentID
+    }
+
     public static func evenClamped(_ v: Int, min minVal: Int, max maxVal: Int) -> Int {
         let clamped = Swift.max(minVal, Swift.min(v, maxVal))
         let even = clamped & ~1

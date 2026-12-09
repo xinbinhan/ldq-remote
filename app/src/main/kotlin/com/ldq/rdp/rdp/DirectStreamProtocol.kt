@@ -65,6 +65,7 @@ object DirectStreamProtocol {
   const val SPECIAL_CTRL_ALT_DEL = 2
   const val SPECIAL_DISCONNECT_LOCK = 3
   const val SPECIAL_EXTEND_DISCONNECT = 4
+  const val SPECIAL_NEXT_PHYSICAL_DISPLAY = 5
 
   const val EXTEND_PLACEMENT_RIGHT = 0
   const val EXTEND_PLACEMENT_LEFT = 1

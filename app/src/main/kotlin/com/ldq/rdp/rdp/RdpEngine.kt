@@ -121,6 +121,7 @@ interface RdpEngine {
   fun sendCtrlAltDel()
 
   fun sendWinKeyTap()
+  fun switchRemoteDisplay() = Unit
 
   fun setClientAudioMuted(muted: Boolean) = Unit
 

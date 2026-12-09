@@ -1053,6 +1053,18 @@ class DirectStreamEngine(
     }
   }
 
+  override fun switchRemoteDisplay() {
+    val cur = activeProfile ?: return
+    if (!cur.isMacOsHost || extendDisplayEnabled) return
+    updateStreamConfig(
+      width = cur.width, height = cur.height, fps = cur.streamFps,
+      bitrateMbps = cur.targetBitrateMbps, useVirtualDisplay = false, privacyScreen = false,
+    )
+    sendExecutor.execute {
+      sendPacketSync(DirectStreamProtocol.MSG_SPECIAL_ACTION, byteArrayOf(DirectStreamProtocol.SPECIAL_NEXT_PHYSICAL_DISPLAY.toByte()))
+    }
+  }
+
   override fun setClientAudioMuted(muted: Boolean) {
     clientAudioMuted = muted
     audioPlayer.setMuted(muted)
