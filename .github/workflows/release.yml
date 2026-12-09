@@ -398,7 +398,7 @@ jobs:
     name: macOS ${{ matrix.arch }} (${{ needs.prepare.outputs.tag }})
     needs: prepare
     if: needs.prepare.outputs.component == 'all' || needs.prepare.outputs.component == 'desktop' || needs.prepare.outputs.component == 'darwin'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
@@ -600,6 +600,12 @@ jobs:
         with:
           path: release-assets
           merge-multiple: true
+
+      - name: Require all requested platform packages before publishing
+        shell: bash
+        env:
+          RELEASE_COMPONENT: ${{ needs.prepare.outputs.component }}
+        run: node tools/ci/verify-release-assets.mjs release-assets "$RELEASE_COMPONENT"
 
       - name: Generate SHA256SUMS.txt
         shell: bash
