@@ -17,7 +17,7 @@ class StreamViewportTest {
   }
 
   @Test fun rotationOrNewDisplayClampsExistingPan() {
-    assertEquals(StreamViewport.Transform(1.5f, 0f, -400f),
+    assertEquals(StreamViewport.Transform(1.5f, 0f, -250f),
       StreamViewport.resolve(150, 800f, 1000f, 500f, 1000f, 600f, -400f))
     assertEquals(3f, StreamViewport.resolve(500, 100f, 100f, 100f, 100f, 0f, 0f).scale)
   }

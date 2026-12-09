@@ -13,6 +13,10 @@ internal object StreamViewport {
     val scale = percent.coerceIn(100, 300) / 100f
     val limitX = ((contentWidth * scale - viewportWidth) / 2f).coerceAtLeast(0f)
     val limitY = ((contentHeight * scale - viewportHeight) / 2f).coerceAtLeast(0f)
-    return Transform(scale, requestedX.coerceIn(-limitX, limitX), requestedY.coerceIn(-limitY, limitY))
+    return Transform(
+      scale,
+      if (limitX == 0f) 0f else requestedX.coerceIn(-limitX, limitX),
+      if (limitY == 0f) 0f else requestedY.coerceIn(-limitY, limitY),
+    )
   }
 }
