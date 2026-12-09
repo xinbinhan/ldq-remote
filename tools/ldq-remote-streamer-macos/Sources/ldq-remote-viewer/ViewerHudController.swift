@@ -2006,11 +2006,10 @@ final class ViewerHudController: NSObject {
                 }
                 let switchBtn = CallbackButton.pill("切换屏幕", palette: palette, isActionChip: true, fontSize: 11.5, minHeight: 32) { [weak self] in
                     guard let self else { return }
-                    self.config.useVirtualDisplay = false
-                    self.config.privacyScreen = false
+                    self.config.useVirtualDisplay = self.config.privacyScreen
                     self.delegate?.hudDidUpdateConfig(self.config, sendToRemote: true, saveToBridge: true)
                     self.delegate?.hudDidRequestSpecialAction(SpecialAction.nextSpace)
-                    self.showToast("正在切换实体屏的桌面 / 全屏应用")
+                    self.showToast("正在切换显示器 / 桌面")
                 }
                 row.distribution = .fillProportionally
                 [cmdBtn, clipBtn, switchBtn].forEach {
@@ -2090,8 +2089,7 @@ final class ViewerHudController: NSObject {
             addCard(paddingH: 10, paddingV: 8) { stack in
                 let button = CallbackButton.pill("切换实体显示器", palette: palette, isActionChip: true, fontSize: 11.5, minHeight: 32) { [weak self] in
                     guard let self else { return }
-                    self.config.useVirtualDisplay = false
-                    self.config.privacyScreen = false
+                    self.config.useVirtualDisplay = self.config.privacyScreen
                     self.delegate?.hudDidUpdateConfig(self.config, sendToRemote: true, saveToBridge: true)
                     self.delegate?.hudDidRequestSpecialAction(SpecialAction.nextPhysicalDisplay)
                 }

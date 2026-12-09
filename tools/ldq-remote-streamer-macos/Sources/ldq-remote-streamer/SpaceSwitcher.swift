@@ -17,9 +17,13 @@ final class SpaceSwitcher {
     private var cancelled = false
     private var pending = false
     private let input: InputInjector
+    private let switchDisplay: (UInt32) -> Void
     private let skyLight = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY)
 
-    init(input: InputInjector) { self.input = input }
+    init(input: InputInjector, switchDisplay: @escaping (UInt32) -> Void) {
+        self.input = input
+        self.switchDisplay = switchDisplay
+    }
 
     func cancel() {
         lock.lock()
@@ -57,39 +61,56 @@ final class SpaceSwitcher {
                 return
             }
             fputs("[spaces] display=\(geometry.displayID) current=\(initial.current) ordered=\(initial.ids) source=HIDSystemState\n", stderr)
-            let steps = SpaceSwitchPolicy.nextSteps(spaceIDs: initial.ids, currentID: initial.current)
-            guard !steps.isEmpty else {
-                fputs("[spaces] 当前显示器没有其他可切换的桌面/全屏空间\n", stderr)
+            let decision = MacScreenCyclePolicy.next(
+                displayIDs: MacVirtualDisplayManager.activePhysicalDisplayIDs(),
+                currentDisplay: geometry.displayID, mainDisplay: CGMainDisplayID(),
+                spaceIDs: initial.ids, currentSpace: initial.current)
+            switch decision {
+            case .display(let target):
+                fputs("[spaces] 切换采集显示器 \(geometry.displayID) -> \(target)\n", stderr)
+                switchDisplay(target)
+            case .spaces(let steps):
+                move(steps: steps, geometry: geometry)
+            }
+        }
+    }
+
+    func first(geometry: DisplayGeometryInfo) {
+        queue.async { [self] in
+            guard !isCancelled, let current = snapshot(displayID: geometry.displayID) else { return }
+            input.injectMouseMove(geometry: geometry, x: UInt16(geometry.streamWidth / 2), y: UInt16(geometry.streamHeight / 2))
+            move(steps: MacScreenCyclePolicy.firstSteps(spaceIDs: current.ids, currentSpace: current.current), geometry: geometry)
+        }
+    }
+
+    private func move(steps: [Int], geometry: DisplayGeometryInfo) {
+        for direction in steps {
+            guard !isCancelled, let before = snapshot(displayID: geometry.displayID),
+                  let index = before.ids.firstIndex(of: before.current) else { return }
+            let targetIndex = index + direction
+            guard before.ids.indices.contains(targetIndex) else { return }
+            let target = before.ids[targetIndex]
+            guard input.sendSpaceShortcut(direction: direction) else {
+                fputs("[spaces] 无法创建硬件键盘事件\n", stderr)
                 return
             }
-            for direction in steps {
-                guard !isCancelled, let before = snapshot(displayID: geometry.displayID),
-                      let index = before.ids.firstIndex(of: before.current) else { return }
-                let targetIndex = index + direction
-                guard before.ids.indices.contains(targetIndex) else { return }
-                let target = before.ids[targetIndex]
-                guard input.sendSpaceShortcut(direction: direction) else {
-                    fputs("[spaces] 无法创建硬件键盘事件\n", stderr)
-                    return
-                }
-                var arrived = false
-                // Wait for each native animation before issuing the next step of a wrap.
-                for _ in 0..<60 {
-                    guard !isCancelled else { return }
-                    Thread.sleep(forTimeInterval: 0.05)
-                    if snapshot(displayID: geometry.displayID)?.current == target {
-                        arrived = true
-                        Thread.sleep(forTimeInterval: 0.6)
-                        break
-                    }
-                }
-                guard arrived else {
-                    fputs("[spaces] 未确认桌面切换，请检查 Mission Control 的 Control+左右方向键快捷键\n", stderr)
-                    return
+            var arrived = false
+            // Wait for each native animation before issuing the next step of a wrap.
+            for _ in 0..<60 {
+                guard !isCancelled else { return }
+                Thread.sleep(forTimeInterval: 0.05)
+                if snapshot(displayID: geometry.displayID)?.current == target {
+                    arrived = true
+                    Thread.sleep(forTimeInterval: 0.6)
+                    break
                 }
             }
-            fputs("[spaces] 桌面/全屏空间切换完成 (count=\(initial.ids.count))\n", stderr)
+            guard arrived else {
+                fputs("[spaces] 未确认桌面切换，请检查 Mission Control 的 Control+左右方向键快捷键\n", stderr)
+                return
+            }
         }
+        fputs("[spaces] 桌面/全屏空间切换完成 display=\(geometry.displayID)\n", stderr)
     }
 
     private func snapshot(displayID: CGDirectDisplayID) -> Snapshot? {

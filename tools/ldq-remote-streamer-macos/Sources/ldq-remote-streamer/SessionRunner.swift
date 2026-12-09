@@ -41,11 +41,13 @@ private final class ActiveSessionContext {
     var selectedPhysicalDisplayID: CGDirectDisplayID?
     var switchPhysicalDisplayRequested = false
     var switchSpaceAfterCapture = false
+    var firstSpaceAfterCapture = false
     var startedLockedOrPreLogin = false
     var startedWithFallbackCanvas = false
     var lastCursorRefHeightPx: UInt16 = 0
     var lastHostScalePercent: UInt16 = 0
     let vddManager = MacVirtualDisplayManager()
+    let physicalCurtain = PrivacyCurtainController()
 
     init(cfg: StreamSessionConfig) {
         self.cfg = cfg
@@ -87,6 +89,7 @@ private final class ActiveSessionContext {
 
     func teardownAll() {
         teardownMedia()
+        physicalCurtain.close()
         vddManager.deactivate()
     }
 }
@@ -220,7 +223,19 @@ final class StreamServerRuntime {
         let caretProbe = CaretProbeSession()
         defer { caretProbe.stop() }
         let state = ActiveSessionContext(cfg: initialCfg)
-        let spaceSwitcher = SpaceSwitcher(input: input)
+        let spaceSwitcher = SpaceSwitcher(input: input) { target in
+            state.lock.lock()
+            if !state.cfg.extendDisplay && !state.stopSession {
+                state.selectedPhysicalDisplayID = target
+                state.cfg.useVirtualDisplay = state.cfg.privacyScreen
+                state.switchPhysicalDisplayRequested = false
+                state.switchSpaceAfterCapture = false
+                state.firstSpaceAfterCapture = true
+                state.configDirty = true
+                state.forceIDR = true
+            }
+            state.lock.unlock()
+        }
         defer { spaceSwitcher.cancel() }
 
         let sendPacket: (_ type: UInt8, _ payload: Data) -> Bool = { type, payload in
@@ -255,7 +270,11 @@ final class StreamServerRuntime {
                     fflush(stderr)
                     return false
                 }
-                let wantVirtual = !deferVirtualForLock && (curCfg.useVirtualDisplay || curCfg.extendDisplay || headlessFallback)
+                let wantVirtual = !deferVirtualForLock && MacScreenCyclePolicy.wantsVirtualCapture(
+                    useVirtual: curCfg.useVirtualDisplay, privacy: curCfg.privacyScreen,
+                    extend: curCfg.extendDisplay, hasPhysical: !physDisplays.isEmpty)
+                let physicalPrivacy = curCfg.privacyScreen && !wantVirtual && !lockedOrPreLogin && self.sessionMode != .loginWindow
+                if wantVirtual || !physicalPrivacy { state.physicalCurtain.updatePhysical(enabled: false) }
 
                 var targetDisplayID: CGDirectDisplayID?
                 var exactStreamW: Int?
@@ -382,6 +401,17 @@ final class StreamServerRuntime {
                     }
                 }
 
+                if physicalPrivacy {
+                    state.physicalCurtain.updatePhysical(enabled: true)
+                    let bounds = targetDisplayID.map { CGDisplayBounds($0) }
+                    state.vddManager.inputGuard.configure(
+                        blockLocalInput: true, confineToVirtualBoundsPts: bounds,
+                        onEmergencyPanic: { [weak state] in
+                            state?.physicalCurtain.close()
+                            state?.vddManager.inputGuard.stop()
+                        })
+                }
+
                 do {
                     let (scDisplay, geom) = try ScreenCapturer.queryDisplayGeometry(
                         targetDisplayID: targetDisplayID,
@@ -428,6 +458,7 @@ final class StreamServerRuntime {
                         geometry: geom,
                         fps: curCfg.fps,
                         captureAudio: curCfg.redirectAudio && self.sessionMode != .loginWindow,
+                        excludeOwnWindows: physicalPrivacy,
                         onVideoFrame: { pb, pts in
                             state.lock.lock()
                             let needIDR = state.forceIDR
@@ -482,8 +513,11 @@ final class StreamServerRuntime {
                     state.startedWithFallbackCanvas = false
                     let switchSpace = state.switchSpaceAfterCapture
                     state.switchSpaceAfterCapture = false
+                    let firstSpace = state.firstSpaceAfterCapture
+                    state.firstSpaceAfterCapture = false
                     state.lock.unlock()
-                    if switchSpace { spaceSwitcher.next(geometry: geom) }
+                    if firstSpace { spaceSwitcher.first(geometry: geom) }
+                    else if switchSpace { spaceSwitcher.next(geometry: geom) }
 
                     fputs("[session] ScreenCaptureKit started: display=\(geom.pixelWidth)x\(geom.pixelHeight) stream=\(geom.streamWidth)x\(geom.streamHeight) @\(curCfg.fps)fps hevc=\(curCfg.preferHEVC) audio=\(curCfg.redirectAudio && self.sessionMode != .loginWindow) lockedOrPreLogin=\(lockedOrPreLogin)\n", stdout)
                     fflush(stdout)
@@ -495,6 +529,7 @@ final class StreamServerRuntime {
                     throw error
                 }
             } catch {
+                state.physicalCurtain.close()
                 state.vddManager.deactivate()
                 fputs("[session] failed to start macOS capture/encode: \(error.localizedDescription)\n", stderr)
                 fflush(stderr)
@@ -504,6 +539,7 @@ final class StreamServerRuntime {
 
         guard startMedia(initialCfg) else {
             audioMuteGuard.restoreAll()
+            spaceSwitcher.cancel()
             state.teardownAll()
             return
         }
@@ -645,11 +681,10 @@ final class StreamServerRuntime {
                             fputs("[spaces] 收到切换空间指令 (mode=\(self.sessionMode) display=\(geom?.displayID ?? 0))\n", stderr)
                             if self.sessionMode != .loginWindow {
                                 state.lock.lock()
-                                let needsPhysical = state.cfg.useVirtualDisplay || geom == nil
+                                let needsPhysical = (state.cfg.useVirtualDisplay && !state.cfg.privacyScreen) || geom == nil
                                     || (geom.map { CGDisplayVendorNumber($0.displayID) == DisplayTopologyPolicy.virtualVendorID } ?? false)
                                 if !state.cfg.extendDisplay && needsPhysical {
-                                    state.cfg.useVirtualDisplay = false
-                                    state.cfg.privacyScreen = false
+                                    state.cfg.useVirtualDisplay = state.cfg.privacyScreen
                                     state.switchSpaceAfterCapture = true
                                     state.configDirty = true
                                 }
@@ -660,8 +695,7 @@ final class StreamServerRuntime {
                         } else if act == SpecialAction.nextPhysicalDisplay {
                             state.lock.lock()
                             if !state.cfg.extendDisplay && self.sessionMode != .loginWindow {
-                                state.cfg.useVirtualDisplay = false
-                                state.cfg.privacyScreen = false
+                                state.cfg.useVirtualDisplay = state.cfg.privacyScreen
                                 state.switchPhysicalDisplayRequested = true
                                 state.configDirty = true
                                 state.forceIDR = true
@@ -756,11 +790,21 @@ final class StreamServerRuntime {
                 curEnc?.setBitrate(curCfg.effectiveBitrateBps)
             }
             if needInputBlock {
-                state.vddManager.updateInputAndPrivacyGuards(
-                    blockHostInput: curCfg.blockHostInput,
-                    extendDisplay: curCfg.extendDisplay,
-                    privacyScreen: curCfg.privacyScreen
-                )
+                if state.vddManager.currentDisplayID != 0 {
+                    state.vddManager.updateInputAndPrivacyGuards(
+                        blockHostInput: curCfg.blockHostInput,
+                        extendDisplay: curCfg.extendDisplay,
+                        privacyScreen: curCfg.privacyScreen)
+                } else {
+                    let privacy = curCfg.privacyScreen && !startedLocked
+                    state.vddManager.inputGuard.configure(
+                        blockLocalInput: curCfg.blockHostInput || privacy,
+                        confineToVirtualBoundsPts: privacy ? curGeom?.boundsPts : nil,
+                        onEmergencyPanic: { [weak state] in
+                            state?.physicalCurtain.close()
+                            state?.vddManager.inputGuard.stop()
+                        })
+                }
             }
 
             let nowNs = DispatchTime.now().uptimeNanoseconds
@@ -845,6 +889,7 @@ final class StreamServerRuntime {
 
         caretProbe.stop()
         audioMuteGuard.restoreAll()
+        spaceSwitcher.cancel()
         state.teardownAll()
         input.releaseAllModifiers()
 

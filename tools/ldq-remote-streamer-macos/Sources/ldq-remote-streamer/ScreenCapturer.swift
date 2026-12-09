@@ -154,6 +154,7 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, VideoCap
         geometry: DisplayGeometryInfo,
         fps: Int,
         captureAudio: Bool,
+        excludeOwnWindows: Bool = false,
         onVideoFrame: @escaping (_ pixelBuffer: CVPixelBuffer, _ pts: CMTime) -> Void,
         onAudioSample: ((_ sampleBuffer: CMSampleBuffer) -> Void)?
     ) throws {
@@ -162,7 +163,12 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, VideoCap
         self.onAudioSample = onAudioSample
         super.init()
 
-        let filter = SCContentFilter(display: display, excludingWindows: [])
+        let filter: SCContentFilter
+        if excludeOwnWindows {
+            filter = try Self.filterExcludingPrivacyCurtains(display: display)
+        } else {
+            filter = SCContentFilter(display: display, excludingWindows: [])
+        }
         let cfg = SCStreamConfiguration()
         cfg.width = geometry.streamWidth
         cfg.height = geometry.streamHeight
@@ -185,6 +191,29 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, VideoCap
             try scStream.addStreamOutput(self, type: .audio, sampleHandlerQueue: audioQueue)
         }
         self.stream = scStream
+    }
+
+    private static func filterExcludingPrivacyCurtains(display: SCDisplay) throws -> SCContentFilter {
+        for attempt in 0..<12 {
+            let ready = DispatchSemaphore(value: 0)
+            var ownApplication: SCRunningApplication?
+            var contentError: Error?
+            SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: false) { content, error in
+                contentError = error
+                ownApplication = content?.applications.first { $0.processID == getpid() }
+                ready.signal()
+            }
+            guard ready.wait(timeout: .now() + 5) == .success else {
+                throw NSError(domain: "BBPrivacyCapture", code: 1, userInfo: [NSLocalizedDescriptionKey: "隐私遮罩排除检查超时，已停止采集"])
+            }
+            if let contentError { throw contentError }
+            if let ownApplication {
+                return SCContentFilter(display: display, excludingApplications: [ownApplication], exceptingWindows: [])
+            }
+            if attempt < 11 { usleep(80_000) }
+        }
+        // Never silently fall back to capturing the black curtain or expose the host.
+        throw NSError(domain: "BBPrivacyCapture", code: 2, userInfo: [NSLocalizedDescriptionKey: "无法确认隐私遮罩已从录屏排除，已停止采集"])
     }
 
     func start() throws {

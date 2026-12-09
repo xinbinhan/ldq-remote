@@ -1068,7 +1068,7 @@ class DirectStreamEngine(
     if (extendDisplayEnabled) return
     updateStreamConfig(
       width = cur.width, height = cur.height, fps = cur.streamFps,
-      bitrateMbps = cur.targetBitrateMbps, useVirtualDisplay = false, privacyScreen = false,
+      bitrateMbps = cur.targetBitrateMbps, useVirtualDisplay = cur.privacyScreen, privacyScreen = cur.privacyScreen,
     )
     macScreenActions.dispatch(cur, extendDisplayEnabled, DirectStreamProtocol.SPECIAL_NEXT_PHYSICAL_DISPLAY)
   }

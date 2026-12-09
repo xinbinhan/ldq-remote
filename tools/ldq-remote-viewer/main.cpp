@@ -1908,24 +1908,22 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
   };
   hudCb.onSwitchRemoteSpace = [&]() {
     if (!app->isDirectStream) return;
-    app->cfg.useVirtualDisplay = false;
-    app->cfg.privacyScreen = false;
+    app->cfg.useVirtualDisplay = app->cfg.privacyScreen;
     app->directStream.updateStreamSettings(
         app->cfg.streamFps, app->cfg.targetBitrateMbps, app->cfg.preferHevc,
-        false, false, app->cfg.redirectAudio, app->cfg.redirectClipboard,
+        app->cfg.useVirtualDisplay, app->cfg.privacyScreen, app->cfg.redirectAudio, app->cfg.redirectClipboard,
         app->cfg.lockOnDisconnect, app->cfg.blockHostInput);
     app->directStream.switchRemoteSpace();
     persistViewerConfigToDesktop(app.get());
     refreshHudState(app.get());
-    setTransientStatusNotice(app.get(), "正在切换桌面 / 全屏应用", 4000);
+    setTransientStatusNotice(app.get(), "正在切换显示器 / 桌面", 4000);
   };
   hudCb.onSwitchRemoteDisplay = [&]() {
     if (!app->isDirectStream) return;
-    app->cfg.useVirtualDisplay = false;
-    app->cfg.privacyScreen = false;
+    app->cfg.useVirtualDisplay = app->cfg.privacyScreen;
     app->directStream.updateStreamSettings(
         app->cfg.streamFps, app->cfg.targetBitrateMbps, app->cfg.preferHevc,
-        false, false, app->cfg.redirectAudio, app->cfg.redirectClipboard,
+        app->cfg.useVirtualDisplay, app->cfg.privacyScreen, app->cfg.redirectAudio, app->cfg.redirectClipboard,
         app->cfg.lockOnDisconnect, app->cfg.blockHostInput);
     app->directStream.switchRemoteDisplay();
     persistViewerConfigToDesktop(app.get());

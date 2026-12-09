@@ -219,11 +219,13 @@ final class LocalInputAndCursorGuard {
 final class PrivacyCurtainController {
     private var curtainWindows: [NSWindow] = []
     private var virtualDisplayID: CGDirectDisplayID = 0
+    private var physicalCapture = false
     private var screenObserver: NSObjectProtocol?
 
     func update(enabled: Bool, virtualDisplayID: CGDirectDisplayID) {
         let applyWork = { [weak self] in
             guard let self else { return }
+            self.physicalCapture = false
             self.virtualDisplayID = virtualDisplayID
             if !enabled || virtualDisplayID == 0 {
                 self.closeAllOnMain()
@@ -238,6 +240,19 @@ final class PrivacyCurtainController {
         } else {
             DispatchQueue.main.async(execute: applyWork)
         }
+    }
+
+    func updatePhysical(enabled: Bool) {
+        let work = { [self] in
+            if !enabled { closeAllOnMain(); return }
+            if physicalCapture && !curtainWindows.isEmpty { return }
+            physicalCapture = true
+            virtualDisplayID = 0
+            ensureAccessoryAppInitializedOnMain()
+            ensureObserverOnMain()
+            rebuildCurtainsOnMain()
+        }
+        if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
     }
 
     func close() {
@@ -265,7 +280,7 @@ final class PrivacyCurtainController {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            guard let self, self.virtualDisplayID != 0 else { return }
+            guard let self, self.virtualDisplayID != 0 || self.physicalCapture else { return }
             self.rebuildCurtainsOnMain()
         }
     }
@@ -281,18 +296,17 @@ final class PrivacyCurtainController {
         }
         curtainWindows.removeAll()
         virtualDisplayID = 0
+        physicalCapture = false
     }
 
     private func rebuildCurtainsOnMain() {
-        for win in curtainWindows {
-            win.orderOut(nil)
-            win.close()
-        }
-        curtainWindows.removeAll()
-
-        guard virtualDisplayID != 0 else { return }
-        guard CGMainDisplayID() == virtualDisplayID else {
-            // Never keep physical monitors blacked out if virtual display lost primary status.
+        let previous = curtainWindows
+        curtainWindows = []
+        // Put replacement curtains in front before removing old ones: no exposed frame
+        // while monitors or Spaces are reconfigured.
+        defer { for win in previous { win.orderOut(nil); win.close() } }
+        guard physicalCapture || virtualDisplayID != 0 else { return }
+        if !physicalCapture && CGMainDisplayID() != virtualDisplayID {
             closeAllOnMain()
             return
         }
@@ -316,7 +330,7 @@ final class PrivacyCurtainController {
             win.isOpaque = true
             win.hasShadow = false
             win.level = level
-            win.ignoresMouseEvents = false
+            win.ignoresMouseEvents = physicalCapture
             win.isReleasedWhenClosed = false
             win.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             win.orderFrontRegardless()
