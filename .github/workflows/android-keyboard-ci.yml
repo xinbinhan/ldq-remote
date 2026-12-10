@@ -43,13 +43,16 @@ jobs:
             adb shell wm size 1440x2560
             adb shell wm density 240
             cp app/build/outputs/apk/debug/*.apk /tmp/keyboard-preview.apk
-            zip -d /tmp/keyboard-preview.apk 'lib/*' 'META-INF/*' || true
-            $ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --key-pass pass:android /tmp/keyboard-preview.apk
+            zip -d /tmp/keyboard-preview.apk 'lib/*' || true
+            keytool -genkeypair -keystore /tmp/keyboard-preview.jks -storepass android -keypass android -alias keyboard-preview -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Keyboard UI Test' -noprompt
+            $ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks /tmp/keyboard-preview.jks --ks-pass pass:android --key-pass pass:android /tmp/keyboard-preview.apk
+            cp app/build/outputs/apk/androidTest/debug/*androidTest.apk /tmp/keyboard-preview-test.apk
+            $ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks /tmp/keyboard-preview.jks --ks-pass pass:android --key-pass pass:android /tmp/keyboard-preview-test.apk
             adb install -r /tmp/keyboard-preview.apk
-            adb install -r app/build/outputs/apk/androidTest/debug/*androidTest.apk
+            adb install -r /tmp/keyboard-preview-test.apk
             adb shell am instrument -w -e class com.ldq.rdp.ui.session.ComputerKeyboardPanelTest com.ldq.rdp.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/keyboard-test.txt
+            adb pull /sdcard/Android/data/com.ldq.rdp/files/keyboard-previews ./keyboard-previews || true
             grep -q 'OK (3 tests)' /tmp/keyboard-test.txt
-            adb pull /sdcard/Android/data/com.ldq.rdp/files/keyboard-previews ./keyboard-previews
       - uses: actions/upload-artifact@v4
         if: always()
         with:

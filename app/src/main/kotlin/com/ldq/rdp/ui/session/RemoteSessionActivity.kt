@@ -6408,7 +6408,7 @@ internal fun ImeKeyboardKeyCap(
     else -> TextPrimary
   }
 
-  Box(
+  BoxWithConstraints(
     modifier = modifier
       .height(if (fullKeyboard) fullKeyboardHeight else 31.dp)
       .defaultMinSize(minWidth = if (fullKeyboard) 0.dp else if (isModifierKey) 38.dp else 32.dp)
@@ -6428,7 +6428,8 @@ internal fun ImeKeyboardKeyCap(
       text = label,
       style = MaterialTheme.typography.labelSmall,
       fontFamily = FontFamily.Monospace,
-      fontSize = if (fullKeyboard) (if (fullKeyboardHeight < 30.dp) 9.sp else 11.sp) else MaterialTheme.typography.labelSmall.fontSize,
+      fontSize = if (fullKeyboard) (maxWidth.value / (label.length.coerceAtLeast(1) * 0.65f))
+        .coerceIn(7f, if (fullKeyboardHeight < 30.dp) 9f else 11f).sp else MaterialTheme.typography.labelSmall.fontSize,
       fontWeight = if (downVisual || isModifierKey) FontWeight.SemiBold else FontWeight.Medium,
       color = labelColor,
       maxLines = 1,
