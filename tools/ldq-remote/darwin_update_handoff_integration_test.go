@@ -58,6 +58,10 @@ exit 1
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if e := waitDarwinUpdateHandoff(ctx, d, true, log); e != nil {
+		out, _ := exec.Command("/usr/bin/sudo", "-n", "/bin/launchctl", "print", "system/"+label).CombinedOutput()
+		t.Logf("launchd state: %s", out)
+		out, _ = exec.Command("/usr/bin/sudo", "-n", "/bin/cat", log).CombinedOutput()
+		t.Logf("root launch log: %s", out)
 		t.Fatal(e)
 	}
 	deadline := time.Now().Add(5 * time.Second)
