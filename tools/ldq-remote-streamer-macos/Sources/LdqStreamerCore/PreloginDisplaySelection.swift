@@ -3,9 +3,9 @@ public enum PreloginDisplaySelection: Equatable {
     case adaptive
     case physical
 
-    public func deferVirtual(loginWindow: Bool, locked: Bool, hasPhysical: Bool) -> Bool {
+    public func deferVirtual(loginWindow: Bool, locked: Bool, hasPhysical: Bool, extendDisplay: Bool = false) -> Bool {
         guard locked && hasPhysical else { return false }
-        return !loginWindow || self == .physical
+        return !loginWindow || extendDisplay || self == .physical
     }
 
     @discardableResult

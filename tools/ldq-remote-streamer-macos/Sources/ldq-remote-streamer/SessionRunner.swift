@@ -303,7 +303,7 @@ final class StreamServerRuntime {
                 let physDisplays = MacVirtualDisplayManager.activePhysicalDisplayIDs(excluding: currentVirtualID)
                 let headlessFallback = physDisplays.isEmpty && !curCfg.useVirtualDisplay && !curCfg.extendDisplay
                 let deferVirtualForLock = preloginDisplay.deferVirtual(loginWindow: self.sessionMode == .loginWindow,
-                    locked: lockedOrPreLogin, hasPhysical: !physDisplays.isEmpty)
+                    locked: lockedOrPreLogin, hasPhysical: !physDisplays.isEmpty, extendDisplay: curCfg.extendDisplay)
                 if self.sessionMode != .loginWindow && !lockedOrPreLogin && !CGPreflightScreenCaptureAccess() {
                     fputs("[session] failed to start macOS capture/encode: 未授予屏幕录制 TCC 权限，请在 系统设置 -> 隐私与安全性 -> 录屏与系统录音 中开启 BB远控\n", stderr)
                     fflush(stderr)
@@ -799,7 +799,7 @@ final class StreamServerRuntime {
 
                 case MsgType.specialAction.rawValue:
                     if let act = body.first {
-                        if self.sessionMode == .loginWindow && (act == SpecialAction.nextSpace || act == SpecialAction.nextPhysicalDisplay) {
+                        if self.sessionMode == .loginWindow && !isExtendedSession && (act == SpecialAction.nextSpace || act == SpecialAction.nextPhysicalDisplay) {
                             state.lock.lock()
                             state.preloginDisplay.toggle()
                             state.configDirty = true

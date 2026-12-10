@@ -7,6 +7,7 @@ final class PreloginDisplaySelectionTests: XCTestCase {
         XCTAssertFalse(state.deferVirtual(loginWindow: true, locked: true, hasPhysical: true))
         XCTAssertTrue(state.deferVirtual(loginWindow: false, locked: true, hasPhysical: true))
         XCTAssertFalse(state.deferVirtual(loginWindow: false, locked: false, hasPhysical: true))
+        XCTAssertTrue(state.deferVirtual(loginWindow: true, locked: true, hasPhysical: true, extendDisplay: true))
     }
     func testFailureFallsBackOnlyOnceUntilExplicitUserRetry() {
         var state = PreloginDisplaySelection.adaptive
