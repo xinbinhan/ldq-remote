@@ -4061,6 +4061,10 @@ private fun RemoteSessionScreen(
         controller = accessoryKeyController,
         heldModifiers = heldModifiers,
         isMacOsHost = profile.isMacOsHost,
+        onUseSystemKeyboard = {
+          showComputerKeyboard = false
+          onToggleSoftKeyboard(true)
+        },
         onDismiss = {
           showComputerKeyboard = false
           onRestoreCanvasFocus()
@@ -6242,6 +6246,9 @@ internal fun ImeKeyboardKeyCap(
   enabled: Boolean = true,
   modifier: Modifier = Modifier,
   fullKeyboard: Boolean = false,
+  fullKeyboardHeight: Dp = 38.dp,
+  secondaryLabel: String = "",
+  onTap: (() -> Unit)? = null,
   onKeyCompleted: () -> Unit = {},
 ) {
   val view = LocalView.current
@@ -6403,9 +6410,9 @@ internal fun ImeKeyboardKeyCap(
 
   Box(
     modifier = modifier
-      .height(if (fullKeyboard) 38.dp else 31.dp)
+      .height(if (fullKeyboard) fullKeyboardHeight else 31.dp)
       .defaultMinSize(minWidth = if (fullKeyboard) 0.dp else if (isModifierKey) 38.dp else 32.dp)
-      .then(gestureModifier)
+      .then(if (onTap != null) Modifier.clickable(enabled = enabled, onClick = onTap) else gestureModifier)
       .background(skirtColor, shape)
       .border(1.dp, skirtBorderColor, shape)
       .padding(
@@ -6421,12 +6428,22 @@ internal fun ImeKeyboardKeyCap(
       text = label,
       style = MaterialTheme.typography.labelSmall,
       fontFamily = FontFamily.Monospace,
-      fontSize = if (fullKeyboard) 10.sp else MaterialTheme.typography.labelSmall.fontSize,
+      fontSize = if (fullKeyboard) (if (fullKeyboardHeight < 30.dp) 9.sp else 11.sp) else MaterialTheme.typography.labelSmall.fontSize,
       fontWeight = if (downVisual || isModifierKey) FontWeight.SemiBold else FontWeight.Medium,
       color = labelColor,
       maxLines = 1,
       softWrap = false,
     )
+    if (fullKeyboard && secondaryLabel.isNotEmpty()) {
+      Text(
+        text = secondaryLabel,
+        color = labelColor.copy(alpha = 0.55f),
+        fontSize = 7.sp,
+        lineHeight = 8.sp,
+        maxLines = 1,
+        modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp, top = 1.dp),
+      )
+    }
   }
 }
 

@@ -1,10 +1,7 @@
 package com.ldq.rdp.ui.session
 
-import android.view.KeyEvent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,19 +18,19 @@ import com.ldq.rdp.input.ComputerKeyboardModifiers
 import com.ldq.rdp.input.SoftKeyboardHeldModifiers
 import com.ldq.rdp.input.WindowsScancodeMap
 
-private data class ComputerKey(val label: String, val code: Int, val weight: Float = 1f)
-
 @Composable
 internal fun ComputerKeyboardPanel(
   controller: AccessoryKeyController,
   heldModifiers: SoftKeyboardHeldModifiers,
   isMacOsHost: Boolean,
+  onUseSystemKeyboard: () -> Unit,
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val modifiers = remember(controller) { ComputerKeyboardModifiers(controller) }
   var modifierRevision by remember { mutableIntStateOf(0) }
   var numberPad by remember { mutableStateOf(false) }
+  var expandedHeight by remember { mutableStateOf(false) }
   DisposableEffect(controller) {
     onDispose {
       modifiers.release()
@@ -45,44 +42,55 @@ internal fun ComputerKeyboardPanel(
     modifierRevision += 1
   }
   val rows = remember(numberPad, isMacOsHost) { computerKeyboardRows(numberPad, isMacOsHost) }
-  val maximumHeight = (LocalConfiguration.current.screenHeightDp * 0.62f).dp
-  Surface(modifier = modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-    Column(Modifier.heightIn(max = maximumHeight).padding(horizontal = 5.dp, vertical = 4.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text("电脑全键盘", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        TextButton(onClick = { releaseModifiers(); numberPad = !numberPad }) {
-          Text(if (numberPad) "字母键盘" else "数字小键盘")
+  val configuration = LocalConfiguration.current
+  // Six rows always remain visible, including in landscape; resizing never changes the desktop.
+  val panelHeight = (configuration.screenHeightDp * if (expandedHeight) 0.72f else 0.55f)
+    .coerceIn(196f, 380f).dp
+  val keyHeight = ((panelHeight - 58.dp) / 6f).coerceIn(24.dp, 54.dp)
+  Surface(
+    modifier = modifier.fillMaxWidth(),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    color = MaterialTheme.colorScheme.surface,
+  ) {
+    Column(Modifier.padding(horizontal = 5.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+      Row(
+        Modifier.fillMaxWidth().height(32.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        KeyboardTab("主键盘", !numberPad) { releaseModifiers(); numberPad = false }
+        KeyboardTab("导航·小键盘", numberPad) { releaseModifiers(); numberPad = true }
+        Spacer(Modifier.weight(1f))
+        TextButton(modifier = Modifier.width(36.dp), onClick = { releaseModifiers(); expandedHeight = !expandedHeight }, contentPadding = PaddingValues(0.dp)) {
+          Text(if (expandedHeight) "缩小" else "放大", fontSize = 11.sp)
         }
-        TextButton(onClick = onDismiss) { Text("收起") }
+        TextButton(modifier = Modifier.width(44.dp), onClick = { releaseModifiers(); onUseSystemKeyboard() }, contentPadding = PaddingValues(0.dp)) {
+          Text("输入法", fontSize = 11.sp)
+        }
+        TextButton(modifier = Modifier.width(36.dp), onClick = onDismiss, contentPadding = PaddingValues(0.dp)) { Text("收起", fontSize = 11.sp) }
       }
-      Text("Ctrl / ${if (isMacOsHost) "Cmd" else "Win"} / Shift 点亮后组合下一键，完成自动释放", fontSize = 10.sp)
-      Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        rows.forEach { row ->
-          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            row.forEach keyLoop@ { item ->
-              val scancode = WindowsScancodeMap.fromAndroidKeyCode(item.code) ?: return@keyLoop
+      rows.forEach { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+          row.forEach { item ->
+            if (item.code == null) {
+              Spacer(Modifier.weight(item.weight).height(keyHeight))
+            } else {
+              val scancode = requireNotNull(WindowsScancodeMap.fromAndroidKeyCode(item.code))
               val isModifier = WindowsScancodeMap.isModifier(scancode)
-              // Revision invalidates the visual snapshot; key state remains owned by the controller.
               val selected = remember(modifierRevision, item.code, heldModifiers) { modifiers.isSelected(item.code) }
-              if (isModifier) {
-                androidx.compose.material3.OutlinedButton(
-                  onClick = { modifiers.toggle(item.code); modifierRevision += 1 },
-                  modifier = Modifier.weight(item.weight).height(38.dp),
-                  contentPadding = PaddingValues(0.dp),
-                  colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                  ),
-                ) { Text(item.label, fontSize = 11.sp, maxLines = 1) }
-              } else {
-                ImeKeyboardKeyCap(
-                  label = item.label,
-                  action = AccessoryKeyAction.HardwareKey(scancode),
-                  controller = controller,
-                  modifier = Modifier.weight(item.weight),
-                  fullKeyboard = true,
-                  onKeyCompleted = releaseModifiers,
-                )
-              }
+              ImeKeyboardKeyCap(
+                label = item.label,
+                secondaryLabel = item.shiftLabel,
+                action = AccessoryKeyAction.HardwareKey(scancode),
+                controller = controller,
+                isModifierKey = isModifier,
+                modifierHeld = selected,
+                modifier = Modifier.weight(item.weight),
+                fullKeyboard = true,
+                fullKeyboardHeight = keyHeight,
+                onTap = if (isModifier) ({ modifiers.toggle(item.code); modifierRevision += 1 }) else null,
+                onKeyCompleted = releaseModifiers,
+              )
             }
           }
         }
@@ -91,32 +99,14 @@ internal fun ComputerKeyboardPanel(
   }
 }
 
-private fun computerKeyboardRows(numberPad: Boolean, mac: Boolean): List<List<ComputerKey>> {
-  fun key(label: String, code: Int, weight: Float = 1f) = ComputerKey(label, code, weight)
-  fun letters(text: String) = text.map { key(it.toString(), KeyEvent.KEYCODE_A + (it - 'A')) }
-  val navigation = listOf(
-    key("Ins", KeyEvent.KEYCODE_INSERT), key("Home", KeyEvent.KEYCODE_MOVE_HOME),
-    key("PgUp", KeyEvent.KEYCODE_PAGE_UP), key("Del", KeyEvent.KEYCODE_FORWARD_DEL),
-    key("End", KeyEvent.KEYCODE_MOVE_END), key("PgDn", KeyEvent.KEYCODE_PAGE_DOWN),
-    key("←", KeyEvent.KEYCODE_DPAD_LEFT), key("↑", KeyEvent.KEYCODE_DPAD_UP),
-    key("↓", KeyEvent.KEYCODE_DPAD_DOWN), key("→", KeyEvent.KEYCODE_DPAD_RIGHT),
-  )
-  if (numberPad) return listOf(
-    listOf(key("Num", KeyEvent.KEYCODE_NUM_LOCK), key("/", KeyEvent.KEYCODE_NUMPAD_DIVIDE), key("*", KeyEvent.KEYCODE_NUMPAD_MULTIPLY), key("−", KeyEvent.KEYCODE_NUMPAD_SUBTRACT)),
-    listOf(key("7", KeyEvent.KEYCODE_NUMPAD_7), key("8", KeyEvent.KEYCODE_NUMPAD_8), key("9", KeyEvent.KEYCODE_NUMPAD_9), key("+", KeyEvent.KEYCODE_NUMPAD_ADD)),
-    listOf(key("4", KeyEvent.KEYCODE_NUMPAD_4), key("5", KeyEvent.KEYCODE_NUMPAD_5), key("6", KeyEvent.KEYCODE_NUMPAD_6), key("⌫", KeyEvent.KEYCODE_DEL)),
-    listOf(key("1", KeyEvent.KEYCODE_NUMPAD_1), key("2", KeyEvent.KEYCODE_NUMPAD_2), key("3", KeyEvent.KEYCODE_NUMPAD_3), key("Enter", KeyEvent.KEYCODE_NUMPAD_ENTER)),
-    listOf(key("0", KeyEvent.KEYCODE_NUMPAD_0, 2f), key(".", KeyEvent.KEYCODE_NUMPAD_DOT), key("=", KeyEvent.KEYCODE_NUMPAD_EQUALS)),
-    navigation,
-  )
-  return listOf(
-    listOf(key("Esc", KeyEvent.KEYCODE_ESCAPE)) + (0..11).map { key("F${it + 1}", KeyEvent.KEYCODE_F1 + it) },
-    listOf(key("`", KeyEvent.KEYCODE_GRAVE)) + "1234567890".map { key(it.toString(), KeyEvent.KEYCODE_0 + (it - '0')) } + listOf(key("−", KeyEvent.KEYCODE_MINUS), key("=", KeyEvent.KEYCODE_EQUALS), key("⌫", KeyEvent.KEYCODE_DEL, 1.5f)),
-    listOf(key("Tab", KeyEvent.KEYCODE_TAB, 1.5f)) + letters("QWERTYUIOP") + listOf(key("[", KeyEvent.KEYCODE_LEFT_BRACKET), key("]", KeyEvent.KEYCODE_RIGHT_BRACKET), key("\\", KeyEvent.KEYCODE_BACKSLASH)),
-    listOf(key("Caps", KeyEvent.KEYCODE_CAPS_LOCK, 1.6f)) + letters("ASDFGHJKL") + listOf(key(";", KeyEvent.KEYCODE_SEMICOLON), key("'", KeyEvent.KEYCODE_APOSTROPHE), key("Enter", KeyEvent.KEYCODE_ENTER, 1.8f)),
-    listOf(key("Shift", KeyEvent.KEYCODE_SHIFT_LEFT, 1.8f)) + letters("ZXCVBNM") + listOf(key(",", KeyEvent.KEYCODE_COMMA), key(".", KeyEvent.KEYCODE_PERIOD), key("/", KeyEvent.KEYCODE_SLASH), key("Shift", KeyEvent.KEYCODE_SHIFT_RIGHT, 1.8f)),
-    listOf(key("Ctrl", KeyEvent.KEYCODE_CTRL_LEFT), key(if (mac) "Cmd" else "Win", KeyEvent.KEYCODE_META_LEFT), key(if (mac) "Opt" else "Alt", KeyEvent.KEYCODE_ALT_LEFT), key("空格", KeyEvent.KEYCODE_SPACE, 4f), key(if (mac) "Opt" else "Alt", KeyEvent.KEYCODE_ALT_RIGHT), key(if (mac) "Cmd" else "菜单", if (mac) KeyEvent.KEYCODE_META_RIGHT else KeyEvent.KEYCODE_MENU), key("Ctrl", KeyEvent.KEYCODE_CTRL_RIGHT)),
-    navigation,
-    listOf(key("PrtSc", KeyEvent.KEYCODE_SYSRQ), key("Scroll Lock", KeyEvent.KEYCODE_SCROLL_LOCK)),
-  )
+@Composable
+private fun KeyboardTab(label: String, selected: Boolean, onClick: () -> Unit) {
+  Surface(
+    onClick = onClick,
+    shape = MaterialTheme.shapes.small,
+    color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+    border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+  ) {
+    Text(label, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp), fontSize = 11.sp, maxLines = 1)
+  }
 }
