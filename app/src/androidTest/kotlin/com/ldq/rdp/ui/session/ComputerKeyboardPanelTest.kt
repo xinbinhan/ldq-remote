@@ -1,0 +1,82 @@
+package com.ldq.rdp.ui.session
+
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ldq.rdp.input.AccessoryKeyController
+import com.ldq.rdp.input.SoftKeyboardHeldModifiers
+import com.ldq.rdp.ui.theme.AppThemeMode
+import com.ldq.rdp.ui.theme.LdqRemoteTheme
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class ComputerKeyboardPanelTest {
+  @get:Rule val rule = createComposeRule()
+
+  @Test fun phonePortrait() = render(360, 760, false, "phone-portrait")
+  @Test fun phoneLandscape() = render(760, 360, false, "phone-landscape")
+  @Test fun foldableMac() = render(820, 730, true, "foldable-mac")
+
+  private fun render(width: Int, height: Int, mac: Boolean, name: String) {
+    val sent = mutableListOf<Pair<Int, Boolean>>()
+    var held by mutableStateOf(SoftKeyboardHeldModifiers())
+    val controller = AccessoryKeyController(
+      sendKey = { key, down -> sent.add(key.code to down) },
+      sendText = {},
+      onHeldModifiersChanged = { held = it },
+    )
+    rule.setContent {
+      val config = Configuration(LocalConfiguration.current).apply {
+        screenWidthDp = width
+        screenHeightDp = height
+      }
+      CompositionLocalProvider(LocalConfiguration provides config) {
+        LdqRemoteTheme(themeMode = AppThemeMode.DARK) {
+          Box(Modifier.requiredSize(width.dp, height.dp).background(Color(0xFF20242C)).testTag("preview")) {
+            ComputerKeyboardPanel(
+              controller = controller,
+              heldModifiers = held,
+              isMacOsHost = mac,
+              onUseSystemKeyboard = {},
+              onDismiss = {},
+              modifier = Modifier.align(Alignment.BottomCenter).testTag("keyboard"),
+            )
+          }
+        }
+      }
+    }
+    rule.onNodeWithText("F12").assertIsDisplayed()
+    rule.onNodeWithText("Space").assertIsDisplayed()
+    rule.onNodeWithText("→").assertIsDisplayed()
+    save("$name-main")
+    rule.onNodeWithText(if (mac) "Cmd" else "Ctrl").performClick()
+    rule.onNodeWithText("c").performTouchInput { click() }
+    rule.runOnIdle {
+      assertEquals(listOf((if (mac) 0x5B else 0x1D) to true, 0x2E to true, 0x2E to false, (if (mac) 0x5B else 0x1D) to false), sent)
+    }
+    rule.onNodeWithText("导航·小键盘").performClick()
+    rule.onNodeWithText("Home").assertIsDisplayed()
+    rule.onNodeWithText("Num").assertIsDisplayed()
+    save("$name-navigation")
+  }
+
+  private fun save(name: String) {
+    val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "keyboard-previews").apply { mkdirs() }
+    val bitmap = rule.onNodeWithTag("preview").captureToImage().asAndroidBitmap()
+    File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+  }
+}

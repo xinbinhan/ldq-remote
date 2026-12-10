@@ -25,3 +25,34 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+      - name: Build isolated keyboard UI test APKs
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console=plain
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify layouts and key chords on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb shell wm size 1440x2560
+            adb shell wm density 240
+            cp app/build/outputs/apk/debug/*.apk /tmp/keyboard-preview.apk
+            zip -d /tmp/keyboard-preview.apk 'lib/*' 'META-INF/*' || true
+            $ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --key-pass pass:android /tmp/keyboard-preview.apk
+            adb install -r /tmp/keyboard-preview.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/*androidTest.apk
+            adb shell am instrument -w -e class com.ldq.rdp.ui.session.ComputerKeyboardPanelTest com.ldq.rdp.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/keyboard-test.txt
+            grep -q 'OK (3 tests)' /tmp/keyboard-test.txt
+            adb pull /sdcard/Android/data/com.ldq.rdp/files/keyboard-previews ./keyboard-previews
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keyboard-previews
+          path: keyboard-previews/*.png
+          if-no-files-found: warn

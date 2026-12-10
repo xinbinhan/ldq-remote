@@ -82,6 +82,7 @@ android {
 
   defaultConfig {
     applicationId = "com.ldq.rdp"
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     minSdk = 26
     targetSdk = 36
     versionCode = computedVersionCode
