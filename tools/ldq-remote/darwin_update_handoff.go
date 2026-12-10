@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/xml"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -69,10 +71,29 @@ func buildDarwinUpdateBootstrap(scriptPath, workDir, logPath, label string) stri
 /bin/bash %s
 code=$?
 if [ "$code" -ne 0 ] && [ ! -f %s ]; then /usr/bin/printf '%%s\n' "$code" > %s; fi
-/bin/launchctl remove %s >/dev/null 2>&1 || true
+/bin/launchctl bootout %s >/dev/null 2>&1 || true
 exit "$code"
-`, shellSingleQuote(scriptPath), failed, failed, shellSingleQuote(label))
-	return fmt.Sprintf("#!/bin/bash\nset -eu\nexec /bin/launchctl submit -l %s -o %s -e %s -- /bin/bash -c %s\n", shellSingleQuote(label), shellSingleQuote(logPath), shellSingleQuote(logPath), shellSingleQuote(wrapper))
+`, shellSingleQuote(scriptPath), failed, failed, shellSingleQuote("system/"+label))
+	escape := func(value string) string {
+		var out strings.Builder
+		_ = xml.EscapeText(&out, []byte(value))
+		return out.String()
+	}
+	plist := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>Label</key><string>%s</string>
+<key>ProgramArguments</key><array><string>/bin/bash</string><string>-c</string><string>%s</string></array>
+<key>UserName</key><string>root</string>
+<key>RunAtLoad</key><true/>
+<key>KeepAlive</key><false/>
+<key>ProcessType</key><string>Background</string>
+<key>StandardOutPath</key><string>%s</string>
+<key>StandardErrorPath</key><string>%s</string>
+</dict></plist>
+`, escape(label), escape(wrapper), escape(logPath), escape(logPath))
+	path := shellSingleQuote(filepath.Join(workDir, "installer-job.plist"))
+	encoded := shellSingleQuote(base64.StdEncoding.EncodeToString([]byte(plist)))
+	return fmt.Sprintf("#!/bin/bash\nset -euo pipefail\n/usr/bin/printf '%%s' %s | /usr/bin/base64 -D > %s\n/usr/sbin/chown root:wheel %s\n/bin/chmod 644 %s\nexec /bin/launchctl bootstrap system %s\n", encoded, path, path, path, path)
 }
 
 func shellSingleQuote(s string) string {

@@ -45,7 +45,7 @@ exit 1
 	if e := os.WriteFile(bootstrap, []byte(buildDarwinUpdateBootstrap(worker, d, log, label)), 0755); e != nil {
 		t.Fatal(e)
 	}
-	t.Cleanup(func() { _ = exec.Command("/usr/bin/sudo", "-n", "/bin/launchctl", "remove", label).Run() })
+	t.Cleanup(func() { _ = exec.Command("/usr/bin/sudo", "-n", "/bin/launchctl", "bootout", "system/"+label).Run() })
 	if out, e := exec.Command("/usr/bin/sudo", "-n", "/bin/bash", bootstrap).CombinedOutput(); e != nil {
 		t.Fatalf("submit: %v %s", e, out)
 	}
@@ -57,7 +57,7 @@ exit 1
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		if raw, e := os.ReadFile(done); e == nil && strings.TrimSpace(string(raw)) == "done" {
-			if e := exec.Command("/usr/bin/sudo", "-n", "/bin/launchctl", "list", label).Run(); e != nil {
+			if e := exec.Command("/usr/bin/sudo", "-n", "/bin/launchctl", "print", "system/"+label).Run(); e != nil {
 				return
 			}
 		}
