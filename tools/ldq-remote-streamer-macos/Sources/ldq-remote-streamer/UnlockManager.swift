@@ -121,10 +121,10 @@ final class UnlockManager {
 
         let cleanUser = (loginUser ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let targetUser = cleanUser.isEmpty ? (afterWakeSnap.userName ?? "") : cleanUser
-        prepareLoginOrLockFocus(input: input, targetUser: targetUser, isPreLogin: !afterWakeSnap.isLoginDone)
+        prepareLoginOrLockFocus(input: input, targetUser: targetUser, isPreLogin: !afterWakeSnap.isLoginDone, shouldCancel: shouldCancel)
 
         let recheckSnap = SessionState.current(mode: sessionMode)
-        if !recheckSnap.isLockedOrPreLogin {
+        if shouldCancel() || !recheckSnap.isLockedOrPreLogin {
             fputs("[auth] desktop unlocked before typing, aborting password entry\n", stdout)
             fflush(stdout)
             return
@@ -193,11 +193,12 @@ final class UnlockManager {
         var userTileButton: AXUIElement?
     }
 
-    private static func prepareLoginOrLockFocus(input: InputInjector, targetUser: String, isPreLogin: Bool) {
+    private static func prepareLoginOrLockFocus(input: InputInjector, targetUser: String, isPreLogin: Bool, shouldCancel: () -> Bool) {
         guard AXIsProcessTrusted() else {
             return
         }
         var probe = probeLoginUI(targetUser: targetUser)
+        guard !shouldCancel() else { return }
         if probe.passwordField == nil && !targetUser.isEmpty, let tile = probe.userTileButton {
             if let center = elementCenter(tile) {
                 input.clickPointPts(center)
@@ -208,6 +209,7 @@ final class UnlockManager {
             probe = probeLoginUI(targetUser: targetUser)
         }
 
+        guard !shouldCancel() else { return }
         if isPreLogin, let userField = probe.usernameField, probe.passwordField != nil, !targetUser.isEmpty {
             focusOrClick(userField, input: input)
             usleep(60_000)
@@ -216,6 +218,7 @@ final class UnlockManager {
             input.pressKey(keyCode: 0x33, flags: [], holdUs: 18_000)
             usleep(40_000)
             for ch in targetUser {
+                guard !shouldCancel() else { return }
                 if let stroke = MacKeymap.asciiCharToMacKeyStroke(ch) {
                     input.pressAnsiStroke(stroke, holdUs: 12_000)
                     usleep(14_000)
@@ -229,6 +232,7 @@ final class UnlockManager {
             usleep(80_000)
         }
 
+        guard !shouldCancel() else { return }
         if let pwField = probe.passwordField {
             focusOrClick(pwField, input: input)
             usleep(60_000)

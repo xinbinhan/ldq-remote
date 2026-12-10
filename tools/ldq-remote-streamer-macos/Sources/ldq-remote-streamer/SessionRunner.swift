@@ -44,8 +44,9 @@ private final class ActiveSessionContext {
     var firstSpaceAfterCapture = false
     var startedLockedOrPreLogin = false
     var startedWithFallbackCanvas = false
-    var automaticUnlockPending = false
-    var automaticUnlockFailed = false
+    var unlockTransition = AutomaticUnlockTransition()
+    var automaticUnlockPending: Bool { unlockTransition.isPending }
+    var automaticUnlockFailed: Bool { unlockTransition.requiresManualInput }
     var lastCursorRefHeightPx: UInt16 = 0
     var lastHostScalePercent: UInt16 = 0
     let vddManager = MacVirtualDisplayManager()
@@ -232,14 +233,20 @@ final class StreamServerRuntime {
         let caretProbe = CaretProbeSession()
         defer { caretProbe.stop() }
         let state = ActiveSessionContext(cfg: initialCfg)
-        state.automaticUnlockPending = pendingUnlockPw != nil
+        state.unlockTransition.begin(nowNs: DispatchTime.now().uptimeNanoseconds,
+            passwordBytes: pendingUnlockPw?.count ?? 0, loginWindow: sessionMode == .loginWindow)
+        if sessionMode == .loginWindow {
+            // Cold-boot login must remain manually operable. Do not mask it or inject
+            // saved credentials while the login UI / recording permission is unavailable.
+            pendingUnlockPw = nil
+            fputs("[auth] first login: manual input enabled; automatic transition skipped\n", stderr)
+            fflush(stderr)
+        }
         let unlockFinished: (Bool) -> Void = { [weak state] success in
             guard let state else { return }
             state.lock.lock()
             defer { state.lock.unlock() }
-            guard !state.stopSession else { return }
-            state.automaticUnlockPending = false
-            state.automaticUnlockFailed = !success
+            guard !state.stopSession, state.unlockTransition.finish(success: success) else { return }
             if state.startedWithFallbackCanvas && state.startedLockedOrPreLogin {
                 state.configDirty = true
             }
@@ -369,11 +376,11 @@ final class StreamServerRuntime {
                     fputs("[session] ⚠️ \(reason); starting login wait canvas stream so auto-unlock stays reachable\n", stderr)
                     fflush(stderr)
                     do {
-                        let title = automaticUnlockPending ? "正在安全解锁 Mac"
+                        let title = self.sessionMode == .loginWindow ? "请手动登录 Mac" : automaticUnlockPending ? "正在安全解锁 Mac"
                             : (automaticUnlockFailed ? "请手动解锁 Mac" : "macOS 正在等待登录")
                         let subtitle = automaticUnlockPending
                             ? "正在输入已保存的凭据，完成后自动进入适配当前屏幕的桌面。\n如自动解锁未成功，将恢复锁屏画面供手动操作。"
-                            : "若当前可显示系统锁屏，请手动输入密码。\n系统限制登录前录屏时，可检查自动解锁密码后重新连接。"
+                            : "自动等待已关闭，远程键盘输入已开放。\n当前无法取得系统登录画面；请在 Mac 本机或可显示登录画面的工具中完成首次登录。"
                         var vidEncRef: VideoEncoder?
                         let fallbackCap = FallbackStatusCapturer(titleText: title, subtitleText: subtitle,
                             requestedWidth: curCfg.requestedWidth, requestedHeight: curCfg.requestedHeight) { pb, pts in
@@ -810,12 +817,13 @@ final class StreamServerRuntime {
                     }
 
                 case MsgType.unlockSession.rawValue:
+                    if self.sessionMode == .loginWindow { continue }
                     if !body.isEmpty {
                         state.lock.lock()
                         let alreadyPending = state.automaticUnlockPending
                         if !alreadyPending {
-                            state.automaticUnlockPending = true
-                            state.automaticUnlockFailed = false
+                            state.unlockTransition.begin(nowNs: DispatchTime.now().uptimeNanoseconds,
+                                passwordBytes: body.count, loginWindow: false)
                             if state.startedLockedOrPreLogin { state.configDirty = true }
                         }
                         state.lock.unlock()
@@ -853,6 +861,8 @@ final class StreamServerRuntime {
 
         while true {
             state.lock.lock()
+            let unlockTimedOut = state.unlockTransition.expire(nowNs: DispatchTime.now().uptimeNanoseconds)
+            if unlockTimedOut { state.configDirty = true }
             let done = state.stopSession || shutdownFlag()
             let needReinit = state.configDirty
             let needBitrate = state.bitrateDirty
@@ -874,6 +884,11 @@ final class StreamServerRuntime {
             }
             state.lock.unlock()
 
+            if unlockTimedOut {
+                unlockManager.cancel()
+                fputs("[auth] unlock transition timed out; returning to manual input without disconnecting\n", stderr)
+                fflush(stderr)
+            }
             if done || SocketIO.isClosedNonBlocking(fd: clientFD) {
                 break
             }
