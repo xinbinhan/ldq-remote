@@ -23,27 +23,19 @@ import com.ldq.rdp.ui.home.HomeScreen
 import com.ldq.rdp.ui.theme.AppThemePreferences
 import com.ldq.rdp.ui.theme.LdqRemoteTheme
 import com.ldq.rdp.ui.theme.LocalLdqPalette
+import com.ldq.rdp.ui.theme.resolveEffectiveLightTheme
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     AndroidWifiNetworkHelper.register(this)
-    enableEdgeToEdge()
     restoreSystemBars()
     setContent {
       val themeMode by AppThemePreferences.themeFlow(applicationContext).collectAsStateWithLifecycle()
       LdqRemoteTheme(themeMode = themeMode) {
         val isLight = LocalLdqPalette.current.isLight
         LaunchedEffect(isLight) {
-          val barStyle = if (isLight) {
-            SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
-          } else {
-            SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-          }
-          enableEdgeToEdge(
-            statusBarStyle = barStyle,
-            navigationBarStyle = barStyle,
-          )
+          restoreSystemBars(isLight)
         }
         Surface(
           modifier = Modifier.fillMaxSize(),
@@ -78,9 +70,12 @@ class MainActivity : ComponentActivity() {
     }
   }
 
-  private fun restoreSystemBars() {
-    WindowInsetsControllerCompat(window, window.decorView)
-      .show(WindowInsetsCompat.Type.systemBars())
+  private fun restoreSystemBars(isLightOverride: Boolean? = null) {
+    val isLight = isLightOverride ?: resolveEffectiveLightTheme(
+      AppThemePreferences.loadThemeMode(this),
+      resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
+    )
+    applyHomeSystemBars(this, isLight)
   }
 
   companion object {
@@ -93,5 +88,23 @@ class MainActivity : ComponentActivity() {
             Intent.FLAG_ACTIVITY_NO_ANIMATION
         )
       }
+  }
+}
+
+/** Home uses the app's selected palette, which can differ from Android's system theme. */
+internal fun applyHomeSystemBars(activity: ComponentActivity, isLight: Boolean) {
+  val barStyle = if (isLight) {
+    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+  } else {
+    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+  }
+  activity.enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+  WindowInsetsControllerCompat(activity.window, activity.window.decorView).apply {
+    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+    show(WindowInsetsCompat.Type.systemBars())
+    // Explicitly restore icon contrast as well as visibility after immersive mode,
+    // focus changes and OEM window/theme restoration.
+    isAppearanceLightStatusBars = isLight
+    isAppearanceLightNavigationBars = isLight
   }
 }
