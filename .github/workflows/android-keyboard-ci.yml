@@ -1,0 +1,27 @@
+name: Android computer keyboard verification
+on:
+  push:
+    branches: ['codex/android-full-keyboard']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-keyboard-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile Android client and run Kotlin unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain

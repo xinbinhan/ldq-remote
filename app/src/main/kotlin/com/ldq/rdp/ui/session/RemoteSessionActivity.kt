@@ -858,7 +858,6 @@ class RemoteSessionActivity : ComponentActivity() {
           onClearTransitionSnapshot = { snapId ->
             RemoteSessionCoordinator.clearFullscreenTransitionSnapshot(snapId)
           },
-          onSendWinKey = { if (!isEffectiveViewOnly()) engine.sendWinKeyTap() },
           onSendCtrlAltDel = { if (!isEffectiveViewOnly()) engine.sendCtrlAltDel() },
           onSwitchRemoteSpace = {
             if (!isEffectiveViewOnly() && currentProfile.isMacOsHost && !session.isExtendMode) {
@@ -1637,7 +1636,6 @@ private fun RemoteSessionScreen(
   pausedSessionBackdrop: RemoteSessionCoordinator.TransitionSnapshot?,
   renderedTransitionSnapshotId: Long,
   onClearTransitionSnapshot: (Long) -> Unit,
-  onSendWinKey: () -> Unit,
   onSendCtrlAltDel: () -> Unit,
   onSwitchRemoteSpace: () -> Unit,
   onSwitchRemoteDisplay: () -> Unit,
@@ -1670,6 +1668,7 @@ private fun RemoteSessionScreen(
   val panelVisible = toolbarExpanded || panelRevealAnim.value > 0.005f
   var showFileTransferPage by remember { mutableStateOf(false) }
   var showShortcutEditor by remember { mutableStateOf(false) }
+  var showComputerKeyboard by remember { mutableStateOf(false) }
   var showPortForwardDialog by remember { mutableStateOf(false) }
   var editingPortForwardRule by remember { mutableStateOf<PortForwardRule?>(null) }
   var showAccessibilityGuide by remember { mutableStateOf(false) }
@@ -1733,8 +1732,8 @@ private fun RemoteSessionScreen(
   }
 
   var wasFileTransferPageOpen by remember { mutableStateOf(false) }
-  LaunchedEffect(toolbarExpanded, showFileTransferPage) {
-    val overlaySuspended = toolbarExpanded || showFileTransferPage
+  LaunchedEffect(toolbarExpanded, showFileTransferPage, showComputerKeyboard) {
+    val overlaySuspended = toolbarExpanded || showFileTransferPage || showComputerKeyboard
     onSetOverlayCaptureSuspended(overlaySuspended)
     if ((wasToolbarExpanded && !toolbarExpanded) || (wasFileTransferPageOpen && !showFileTransferPage)) {
       focusManager.clearFocus(force = true)
@@ -1745,6 +1744,7 @@ private fun RemoteSessionScreen(
   }
   LaunchedEffect(isFloatingMode) {
     if (isFloatingMode) {
+      showComputerKeyboard = false
       delay(160L)
       panelRevealAnim.snapTo(0f)
       panelClosingAnim = false
@@ -1960,6 +1960,9 @@ private fun RemoteSessionScreen(
     val imeSourceBottomPx = WindowInsets.imeAnimationSource.getBottom(imeDensity).toFloat()
     val imeVisible = imeBottomPx > 0f
     val isSessionEndedOrError = sessionState is RdpSessionState.Disconnected || sessionState is RdpSessionState.Error
+    LaunchedEffect(viewOnly, isSessionEndedOrError, toolbarExpanded, softKeyboardActive) {
+      if (viewOnly || isSessionEndedOrError || toolbarExpanded || softKeyboardActive) showComputerKeyboard = false
+    }
 
     BackHandler(enabled = !showFileTransferPage) {
       val now = SystemClock.elapsedRealtime()
@@ -2894,11 +2897,19 @@ private fun RemoteSessionScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                       ) {
                         if (profile.isMacOsHost) {
-                          PanelActionChip(label = "Cmd 键", enabled = !viewOnly, onClick = onSendWinKey, modifier = Modifier.weight(1f))
+                          PanelActionChip(label = "全键盘", enabled = !viewOnly && isConnected, onClick = {
+                            onToggleSoftKeyboard(false)
+                            toolbarExpanded = false
+                            showComputerKeyboard = true
+                          }, modifier = Modifier.weight(1f))
                           PanelActionChip(label = "同步剪贴板", onClick = onSyncClipboard, modifier = Modifier.weight(1f))
                           PanelActionChip(label = "切换屏幕", enabled = !viewOnly && !extendState.enabled, onClick = onSwitchRemoteSpace, modifier = Modifier.weight(1f))
                         } else {
-                          PanelActionChip(label = "Win 键", enabled = !viewOnly, onClick = onSendWinKey, modifier = Modifier.weight(0.9f))
+                          PanelActionChip(label = "全键盘", enabled = !viewOnly && isConnected, onClick = {
+                            onToggleSoftKeyboard(false)
+                            toolbarExpanded = false
+                            showComputerKeyboard = true
+                          }, modifier = Modifier.weight(0.9f))
                           PanelActionChip(label = "Ctrl+Alt+Del", enabled = !viewOnly, onClick = onSendCtrlAltDel, modifier = Modifier.weight(1.25f))
                           PanelActionChip(label = "同步剪贴板", onClick = onSyncClipboard, modifier = Modifier.weight(1.05f))
                         }
@@ -3979,7 +3990,7 @@ private fun RemoteSessionScreen(
       }
     }
 
-    if ((softKeyboardActive || imeEngaged || imePhase.isClosing) && !toolbarExpanded && !viewOnly) {
+    if ((softKeyboardActive || imeEngaged || imePhase.isClosing) && !toolbarExpanded && !viewOnly && !showComputerKeyboard) {
       val panStepPx = with(imeDensity) { 80.dp.toPx() }
       val curBarHeightPx = (rememberedPcBarHeightPx.takeIf { it > 0 } ?: defaultPcBarHeightPx).toFloat()
       LaunchedEffect(
@@ -4036,10 +4047,26 @@ private fun RemoteSessionScreen(
         onSyncClipboard = onSyncClipboard,
         onDismissKeyboard = { onToggleSoftKeyboard(false) },
       )
-    } else {
+    } else if (!showComputerKeyboard) {
       LaunchedEffect(accessoryKeyController) {
         accessoryKeyController.releaseAll()
       }
+    }
+
+    if (showComputerKeyboard && !viewOnly && isConnected && !isFloatingMode) {
+      BackHandler { showComputerKeyboard = false }
+      ComputerKeyboardPanel(
+        controller = accessoryKeyController,
+        isMacOsHost = profile.isMacOsHost,
+        onDismiss = {
+          showComputerKeyboard = false
+          onRestoreCanvasFocus()
+        },
+        modifier = Modifier
+          .align(Alignment.BottomCenter)
+          .safeDrawingPadding()
+          .registerBlockingOverlay(overlayRegistry, "computer_keyboard"),
+      )
     }
 
     AnimatedVisibility(
@@ -6203,18 +6230,22 @@ private fun SoftKeyboardAccessoryBar(
 }
 
 @Composable
-private fun ImeKeyboardKeyCap(
+internal fun ImeKeyboardKeyCap(
   label: String,
   action: AccessoryKeyAction,
   controller: AccessoryKeyController,
   isModifierKey: Boolean = false,
   modifierHeld: Boolean = false,
   enabled: Boolean = true,
+  modifier: Modifier = Modifier,
+  fullKeyboard: Boolean = false,
+  onKeyCompleted: () -> Unit = {},
 ) {
   val view = LocalView.current
   val viewConfig = LocalViewConfiguration.current
   val currentAction by rememberUpdatedState(action)
   val currentController by rememberUpdatedState(controller)
+  val currentOnKeyCompleted by rememberUpdatedState(onKeyCompleted)
   var isFingerDown by remember { mutableStateOf(false) }
   var activeToken by remember { mutableLongStateOf(-1L) }
 
@@ -6300,6 +6331,7 @@ private fun ImeKeyboardKeyCap(
               committedAfterWait || liftedCleanly -> {
                 if (!scrolledAway || committedAfterWait) {
                   currentController.completeReleaseOrTap(token)
+                  currentOnKeyCompleted()
                 } else {
                   currentController.cancelPending(token)
                 }
@@ -6367,9 +6399,9 @@ private fun ImeKeyboardKeyCap(
   }
 
   Box(
-    modifier = Modifier
-      .height(31.dp)
-      .defaultMinSize(minWidth = if (isModifierKey) 38.dp else 32.dp)
+    modifier = modifier
+      .height(if (fullKeyboard) 38.dp else 31.dp)
+      .defaultMinSize(minWidth = if (fullKeyboard) 0.dp else if (isModifierKey) 38.dp else 32.dp)
       .then(gestureModifier)
       .background(skirtColor, shape)
       .border(1.dp, skirtBorderColor, shape)
@@ -6379,13 +6411,14 @@ private fun ImeKeyboardKeyCap(
       )
       .background(faceColor, shape)
       .border(1.dp, faceBorderColor, shape)
-      .padding(horizontal = if (isModifierKey) 10.dp else 9.dp),
+      .padding(horizontal = if (fullKeyboard) 1.dp else if (isModifierKey) 10.dp else 9.dp),
     contentAlignment = Alignment.Center,
   ) {
     Text(
       text = label,
       style = MaterialTheme.typography.labelSmall,
       fontFamily = FontFamily.Monospace,
+      fontSize = if (fullKeyboard) 10.sp else MaterialTheme.typography.labelSmall.fontSize,
       fontWeight = if (downVisual || isModifierKey) FontWeight.SemiBold else FontWeight.Medium,
       color = labelColor,
       maxLines = 1,
