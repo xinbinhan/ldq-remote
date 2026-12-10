@@ -14,12 +14,38 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import com.ldq.rdp.rdp.copySessionPreview
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
 class MainSystemBarsTest {
   @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+  @Test fun desktopPreviewsKeepDetailAspectRatioAndIndependentOwnership() {
+    val desktop = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888)
+    val preview = requireNotNull(copySessionPreview(desktop))
+    assertEquals(1280, preview.width)
+    assertEquals(720, preview.height)
+    desktop.recycle()
+    assertFalse(preview.isRecycled)
+    preview.recycle()
+
+    val portrait = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
+    val tallPreview = requireNotNull(copySessionPreview(portrait))
+    assertEquals(576, tallPreview.width)
+    assertEquals(1280, tallPreview.height)
+    portrait.recycle()
+    tallPreview.recycle()
+
+    val small = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888)
+    val owned = requireNotNull(copySessionPreview(small))
+    assertNotSame(small, owned)
+    small.recycle()
+    assertEquals(320, owned.width)
+    assertFalse(owned.isRecycled)
+    owned.recycle()
+  }
 
   @Test fun restoresClockContrastForDarkLightAndReturnFromFullscreen() {
     var light by mutableStateOf(false)
