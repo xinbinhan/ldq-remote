@@ -79,10 +79,11 @@ exit "$code"
 		_ = xml.EscapeText(&out, []byte(value))
 		return out.String()
 	}
+	wrapperPath := filepath.Join(workDir, "installer-wrapper.sh")
 	plist := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>Label</key><string>%s</string>
-<key>ProgramArguments</key><array><string>/bin/bash</string><string>-c</string><string>%s</string></array>
+<key>ProgramArguments</key><array><string>/bin/bash</string><string>%s</string></array>
 <key>UserName</key><string>root</string>
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><false/>
@@ -90,10 +91,11 @@ exit "$code"
 <key>StandardOutPath</key><string>%s</string>
 <key>StandardErrorPath</key><string>%s</string>
 </dict></plist>
-`, escape(label), escape(wrapper), escape(logPath), escape(logPath))
+`, escape(label), escape(wrapperPath), escape(logPath), escape(logPath))
 	path := shellSingleQuote(filepath.Join(workDir, "installer-job.plist"))
 	encoded := shellSingleQuote(base64.StdEncoding.EncodeToString([]byte(plist)))
-	return fmt.Sprintf("#!/bin/bash\nset -euo pipefail\n/usr/bin/printf '%%s' %s | /usr/bin/base64 -D > %s\n/usr/sbin/chown root:wheel %s\n/bin/chmod 644 %s\nexec /bin/launchctl bootstrap system %s\n", encoded, path, path, path, path)
+	wrapperEncoded := shellSingleQuote(base64.StdEncoding.EncodeToString([]byte(wrapper)))
+	return fmt.Sprintf("#!/bin/bash\nset -euo pipefail\n/usr/bin/printf '%%s' %s | /usr/bin/base64 -D > %s\n/usr/bin/printf '%%s' %s | /usr/bin/base64 -D > %s\n/usr/sbin/chown root:wheel %s %s\n/bin/chmod 644 %s %s\nexec /bin/launchctl bootstrap system %s\n", wrapperEncoded, shellSingleQuote(wrapperPath), encoded, path, path, shellSingleQuote(wrapperPath), path, shellSingleQuote(wrapperPath), path)
 }
 
 func shellSingleQuote(s string) string {

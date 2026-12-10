@@ -110,8 +110,8 @@ func buildDarwinSelfUpdateScript(plan darwinUpdatePlan, workDir string) string {
 	b.WriteString("ABORT_FILE=" + shellSingleQuote(filepath.Join(workDir, darwinUpdateAbortFile)) + "\n")
 	b.WriteString("FAILED_FILE=" + shellSingleQuote(filepath.Join(workDir, darwinUpdateFailedFile)) + "\n\n")
 
-	b.WriteString(`/bin/mkdir -p "$(/usr/bin/dirname "$LOG_FILE")" 2>/dev/null || true
-exec >>"$LOG_FILE" 2>&1
+	b.WriteString(`/bin/mkdir -p "$(/usr/bin/dirname "$LOG_FILE")" || exit 1
+exec >>"$LOG_FILE" 2>&1 || exit 1
 echo "=== $(/bin/date '+%Y-%m-%d %H:%M:%S') ldq-remote macOS self-update start kind=$PKG_KIND target=$TARGET_APP ==="
 
 MNT_DIR="$WORK_DIR/mnt"
