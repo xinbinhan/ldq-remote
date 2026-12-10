@@ -319,9 +319,11 @@ func writeDarwinSystemPlists(daemonExePath string, cfg ServiceConfig) error {
 		_ = os.Remove(darwinSystemSessionAgentPlistPath)
 	}
 
+	// Experimental: match Aqua's signed app ancestor for TCC attribution.
+	loginAgentExe := resolveDarwinAquaSessionAgentExe(cfg.DarwinAppExeDir, daemonExePath)
 	loginAgentBytes, err := RenderLaunchAgentPlistWithOptions(LaunchAgentOptions{
 		Label:                       LaunchdLoginWindowAgentLabel,
-		ExePath:                     daemonExePath,
+		ExePath:                     loginAgentExe,
 		Args:                        []string{"session-agent", "-session-type=LoginWindow", "-state-dir=" + DarwinSystemStateDir},
 		RunAtLoad:                   true,
 		KeepAlive:                   true,

@@ -80,3 +80,13 @@ func resolveDarwinInstallAppDir(explicitDir, selfExe, discoveredDir string) stri
 	}
 	return strings.TrimSpace(explicitDir)
 }
+
+// Keep the LoginWindow helper inside the same signed bundle as the Aqua helper.
+// The system copy remains a fallback when the app bundle is unavailable.
+func darwinPreloginStreamerCandidates(appExeDir, sysBinDir string) []string {
+    var result []string
+    for _, dir := range []string{appExeDir, "/Applications/BB远控.app/Contents/MacOS", "/Applications/LDQ远程.app/Contents/MacOS", sysBinDir} {
+        result = appendDarwinHelperBinaryCandidates(result, dir, "ldq-remote-streamer")
+    }
+    return result
+}

@@ -487,6 +487,7 @@ final class StreamServerRuntime {
                 }
 
                 do {
+                    CaptureAccessDiagnostics.log(mode: self.sessionMode, stage: "before-screen-capture")
                     let (scDisplay, geom) = try ScreenCapturer.queryDisplayGeometry(
                         targetDisplayID: targetDisplayID,
                         requestedW: curCfg.requestedWidth,
@@ -602,6 +603,7 @@ final class StreamServerRuntime {
                     fflush(stdout)
                     return true
                 } catch {
+                    CaptureAccessDiagnostics.log(mode: self.sessionMode, stage: "screen-capture-failed", error: error)
                     if self.sessionMode == .loginWindow || lockedOrPreLogin {
                         return startFallbackCanvas(error.localizedDescription)
                     }

@@ -550,10 +550,7 @@ func resolveSessionStreamerExecutable(appExeDir, sessMode string) (string, error
 
 	sysBinDir := filepath.Join(DarwinSystemStateDir, "bin")
 	if sessMode == "loginwindow" {
-		addExe(sysBinDir)
-		addExe("/Applications/BB远控.app/Contents/MacOS")
-		addExe("/Applications/LDQ远程.app/Contents/MacOS")
-		addExe(appExeDir)
+		cands = darwinPreloginStreamerCandidates(appExeDir, sysBinDir)
 	} else {
 		// In logged-in Aqua session, prefer the app bundle executable so macOS reuses the user's
 		// existing TCC Screen Recording & Accessibility permissions granted on BB远控.app.
@@ -842,6 +839,7 @@ func serveSingleAgentBridgeSession(ctx context.Context, conn net.Conn, uid uint3
 				})
 				continue
 			}
+			log.Printf("[capture-access] selected helper mode=%s executable=%q agentExecutable=%q uid=%d", msg.SessionMode, binPath, os.Args[0], os.Geteuid())
 			args := []string{
 				"--listen", msg.ListenTarget,
 				"--watch-stdin",

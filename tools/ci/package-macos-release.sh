@@ -126,6 +126,7 @@ if [[ -f "${HELPERS_DIR}/ldq-remote-viewer" ]]; then
 fi
 cp "${REPO_ROOT}/tools/ldq-remote/assets/appicon.icns" "${RES_DIR}/appicon.icns"
 cp "${REPO_ROOT}/tools/ldq-remote-streamer-macos/Support/viewericon.icns" "${RES_DIR}/viewericon.icns"
+cp "${REPO_ROOT}/tools/diagnostics/macos-prelogin-report.sh" "${RES_DIR}/prelogin-report.sh"
 
 cat > "${RES_DIR}/zh_CN.lproj/InfoPlist.strings" << 'EOF'
 CFBundleName = "BB远控";
