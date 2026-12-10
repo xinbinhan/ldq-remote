@@ -430,15 +430,11 @@ func (b *DarwinSessionBridge) pickActiveAgentLocked() *connectedBridgeAgent {
 	consoleUID, hasConsole := currentDarwinConsoleUID()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return pickDarwinConsoleAgent(b.agents, consoleUID, hasConsole)
-}
-
-func pickDarwinConsoleAgent(agents map[*connectedBridgeAgent]struct{}, consoleUID uint32, hasConsole bool) *connectedBridgeAgent {
-	if len(agents) == 0 {
+	if len(b.agents) == 0 {
 		return nil
 	}
 	var best *connectedBridgeAgent
-	for a := range agents {
+	for a := range b.agents {
 		if hasConsole {
 			if consoleUID == 0 && a.uid == 0 && a.sessionType == "LoginWindow" {
 				return a
@@ -446,8 +442,6 @@ func pickDarwinConsoleAgent(agents map[*connectedBridgeAgent]struct{}, consoleUI
 			if consoleUID > 0 && a.uid == consoleUID && a.sessionType == "Aqua" {
 				return a
 			}
-			// Wait for the correct GUI agent instead of reusing the old login worker.
-			continue
 		}
 		if best == nil || (best.uid == 0 && a.uid > 0) {
 			best = a

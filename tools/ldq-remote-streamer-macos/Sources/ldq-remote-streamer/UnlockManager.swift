@@ -51,7 +51,7 @@ final class UnlockManager {
                 initialDelayMs: initialDelayMs,
                 shouldCancel: { self.isCancelled }
             )
-            if !self.isCancelled { onFinished?(SessionState.automaticUnlockSucceeded(mode: sessionMode)) }
+            if !self.isCancelled { onFinished?(!SessionState.current(mode: sessionMode).isLockedOrPreLogin) }
         }
         thread.name = "ldq-mac-auto-unlock"
         thread.start()
@@ -102,7 +102,7 @@ final class UnlockManager {
             return
         }
 
-        let prevInputSource = sessionMode == .aqua ? switchToASCIILayoutOnMain(restore: nil) : nil
+        let prevInputSource = switchToASCIILayoutOnMain(restore: nil)
         defer {
             if sessionMode == .aqua, let prevInputSource {
                 _ = switchToASCIILayoutOnMain(restore: prevInputSource)
@@ -121,15 +121,10 @@ final class UnlockManager {
 
         let cleanUser = (loginUser ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let targetUser = cleanUser.isEmpty ? (afterWakeSnap.userName ?? "") : cleanUser
-        guard prepareLoginOrLockFocus(input: input, targetUser: targetUser,
-            isPreLogin: !afterWakeSnap.isLoginDone, shouldCancel: shouldCancel), !shouldCancel() else {
-            fputs("[auth] login password field unavailable; manual login required\n", stderr)
-            fflush(stderr)
-            return
-        }
+        prepareLoginOrLockFocus(input: input, targetUser: targetUser, isPreLogin: !afterWakeSnap.isLoginDone)
 
         let recheckSnap = SessionState.current(mode: sessionMode)
-        if shouldCancel() || !recheckSnap.isLockedOrPreLogin {
+        if !recheckSnap.isLockedOrPreLogin {
             fputs("[auth] desktop unlocked before typing, aborting password entry\n", stdout)
             fflush(stdout)
             return
@@ -142,7 +137,7 @@ final class UnlockManager {
         usleep(60_000)
 
         for ch in password {
-            guard !shouldCancel(), !SessionState.automaticUnlockSucceeded(mode: sessionMode) else { return }
+            guard !shouldCancel(), SessionState.current(mode: sessionMode).isLockedOrPreLogin else { return }
             if let stroke = MacKeymap.asciiCharToMacKeyStroke(ch) {
                 input.pressAnsiStroke(stroke, holdUs: 14_000)
                 usleep(18_000)
@@ -153,7 +148,7 @@ final class UnlockManager {
         }
 
         usleep(120_000)
-        guard !shouldCancel(), !SessionState.automaticUnlockSucceeded(mode: sessionMode) else { return }
+        guard !shouldCancel() else { return }
         input.pressKey(keyCode: 0x24, flags: [], holdUs: 25_000) // Return
         fputs("[auth] submitted macOS unlock credentials (mode=\(sessionMode.rawValue))\n", stdout)
         fflush(stdout)
@@ -161,7 +156,8 @@ final class UnlockManager {
         for step in 1...25 {
             if shouldCancel() { return }
             usleep(100_000)
-            if SessionState.automaticUnlockSucceeded(mode: sessionMode) {
+            let snap = SessionState.current(mode: sessionMode)
+            if !snap.isLockedOrPreLogin {
                 fputs("[auth] unlock confirmed on macOS desktop (\(step * 100)ms)\n", stdout)
                 fflush(stdout)
                 break
@@ -197,20 +193,11 @@ final class UnlockManager {
         var userTileButton: AXUIElement?
     }
 
-    private static func prepareLoginOrLockFocus(input: InputInjector, targetUser: String, isPreLogin: Bool,
-        shouldCancel: () -> Bool) -> Bool {
-        guard AXIsProcessTrusted() else { return !isPreLogin }
-        var probe = probeLoginUI(targetUser: targetUser)
-        // Boot-time login UI may not exist yet when the networking daemon is online.
-        if isPreLogin {
-            for _ in 0..<12 {
-                if shouldCancel() { return false }
-                if probe.passwordField != nil || probe.userTileButton != nil { break }
-                usleep(200_000)
-                probe = probeLoginUI(targetUser: targetUser)
-            }
+    private static func prepareLoginOrLockFocus(input: InputInjector, targetUser: String, isPreLogin: Bool) {
+        guard AXIsProcessTrusted() else {
+            return
         }
-        guard !shouldCancel() else { return false }
+        var probe = probeLoginUI(targetUser: targetUser)
         if probe.passwordField == nil && !targetUser.isEmpty, let tile = probe.userTileButton {
             if let center = elementCenter(tile) {
                 input.clickPointPts(center)
@@ -221,7 +208,6 @@ final class UnlockManager {
             probe = probeLoginUI(targetUser: targetUser)
         }
 
-        guard !shouldCancel() else { return false }
         if isPreLogin, let userField = probe.usernameField, probe.passwordField != nil, !targetUser.isEmpty {
             focusOrClick(userField, input: input)
             usleep(60_000)
@@ -230,7 +216,6 @@ final class UnlockManager {
             input.pressKey(keyCode: 0x33, flags: [], holdUs: 18_000)
             usleep(40_000)
             for ch in targetUser {
-                guard !shouldCancel() else { return false }
                 if let stroke = MacKeymap.asciiCharToMacKeyStroke(ch) {
                     input.pressAnsiStroke(stroke, holdUs: 12_000)
                     usleep(14_000)
@@ -244,12 +229,10 @@ final class UnlockManager {
             usleep(80_000)
         }
 
-        guard !shouldCancel() else { return false }
         if let pwField = probe.passwordField {
             focusOrClick(pwField, input: input)
             usleep(60_000)
         }
-        return !isPreLogin || probe.passwordField != nil
     }
 
     private static func focusOrClick(_ element: AXUIElement, input: InputInjector) {
@@ -286,7 +269,6 @@ final class UnlockManager {
         for bid in bundleIDs {
             for app in NSRunningApplication.runningApplications(withBundleIdentifier: bid) {
                 let rootEl = AXUIElementCreateApplication(app.processIdentifier)
-                AXUIElementSetMessagingTimeout(rootEl, 0.25)
                 var winRef: CFTypeRef?
                 guard AXUIElementCopyAttributeValue(rootEl, kAXWindowsAttribute as CFString, &winRef) == .success,
                       let windows = winRef as? [AXUIElement]

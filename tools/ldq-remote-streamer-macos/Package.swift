@@ -62,7 +62,6 @@ let package = Package(
                 .linkedFramework("CoreAudio"),
                 .linkedFramework("AppKit"),
                 .linkedFramework("IOKit"),
-                .linkedFramework("SystemConfiguration"),
                 .linkedFramework("Carbon"),
                 .unsafeFlags([
                     "-Xlinker", "-sectcreate",

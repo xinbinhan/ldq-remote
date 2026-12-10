@@ -46,7 +46,6 @@ private final class ActiveSessionContext {
     var startedWithFallbackCanvas = false
     var automaticUnlockPending = false
     var automaticUnlockFailed = false
-    var automaticUnlockDeadlineNs: UInt64 = 0
     var lastCursorRefHeightPx: UInt16 = 0
     var lastHostScalePercent: UInt16 = 0
     let vddManager = MacVirtualDisplayManager()
@@ -234,13 +233,11 @@ final class StreamServerRuntime {
         defer { caretProbe.stop() }
         let state = ActiveSessionContext(cfg: initialCfg)
         state.automaticUnlockPending = pendingUnlockPw != nil
-        if state.automaticUnlockPending { state.automaticUnlockDeadlineNs = DispatchTime.now().uptimeNanoseconds + UInt64(12 + min(pendingUnlockPw?.count ?? 0, 512) / 20) * 1_000_000_000 }
         let unlockFinished: (Bool) -> Void = { [weak state] success in
             guard let state else { return }
             state.lock.lock()
             defer { state.lock.unlock() }
-            guard !state.stopSession, state.automaticUnlockPending else { return }
-            state.automaticUnlockDeadlineNs = 0
+            guard !state.stopSession else { return }
             state.automaticUnlockPending = false
             state.automaticUnlockFailed = !success
             if state.startedWithFallbackCanvas && state.startedLockedOrPreLogin {
@@ -818,7 +815,6 @@ final class StreamServerRuntime {
                         let alreadyPending = state.automaticUnlockPending
                         if !alreadyPending {
                             state.automaticUnlockPending = true
-                            state.automaticUnlockDeadlineNs = DispatchTime.now().uptimeNanoseconds + UInt64(12 + min(body.count, 512) / 20) * 1_000_000_000
                             state.automaticUnlockFailed = false
                             if state.startedLockedOrPreLogin { state.configDirty = true }
                         }
@@ -857,14 +853,6 @@ final class StreamServerRuntime {
 
         while true {
             state.lock.lock()
-            let unlockTimedOut = state.automaticUnlockPending && state.automaticUnlockDeadlineNs != 0
-                && DispatchTime.now().uptimeNanoseconds >= state.automaticUnlockDeadlineNs
-            if unlockTimedOut {
-                state.automaticUnlockPending = false
-                state.automaticUnlockFailed = true
-                state.automaticUnlockDeadlineNs = 0
-                state.configDirty = true
-            }
             let done = state.stopSession || shutdownFlag()
             let needReinit = state.configDirty
             let needBitrate = state.bitrateDirty
@@ -886,11 +874,6 @@ final class StreamServerRuntime {
             }
             state.lock.unlock()
 
-            if unlockTimedOut {
-                unlockManager.cancel()
-                fputs("[auth] auto-unlock timed out; restoring manual input and login capture\n", stderr)
-                fflush(stderr)
-            }
             if done || SocketIO.isClosedNonBlocking(fd: clientFD) {
                 break
             }
