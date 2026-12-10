@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import IOKit
+import SystemConfiguration
 import IOKit.pwr_mgt
 
 enum StreamSessionMode: String, Sendable {
@@ -21,6 +22,18 @@ struct MacSessionSnapshot: Sendable {
 }
 
 enum SessionState {
+    // LoginWindow's own CGSession dictionary can remain pre-login after the console
+    // has switched to Aqua. Do not use it to confirm credential submission.
+    static func automaticUnlockSucceeded(mode: StreamSessionMode) -> Bool {
+        if mode == .loginWindow {
+            var uid: uid_t = 0
+            guard let name = SCDynamicStoreCopyConsoleUser(nil, &uid, nil) as String?,
+                uid > 0, name != "loginwindow", name != "_mbsetupuser" else { return false }
+            return true
+        }
+        return !current(mode: mode).isLockedOrPreLogin
+    }
+
     static func current(mode: StreamSessionMode = .aqua) -> MacSessionSnapshot {
         guard let dict = CGSessionCopyCurrentDictionary() as? [String: Any] else {
             let preLogin = (mode == .loginWindow)

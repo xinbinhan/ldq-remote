@@ -86,3 +86,28 @@ func TestResolveDarwinAquaSessionAgentExePrefersAppBundle(t *testing.T) {
 		t.Fatalf("resolveDarwinAquaSessionAgentExe without ldq-remote = %q, want %q", gotFallback, svcExe)
 	}
 }
+
+func TestConsoleAgentHandoffWaitsForMatchingSession(t *testing.T) {
+ login := &connectedBridgeAgent{uid: 0, sessionType: "LoginWindow", sessionID: darwinLoginWindowSessionID}
+ aqua := &connectedBridgeAgent{uid: 501, sessionType: "Aqua", sessionID: darwinSessionIDForConsoleUID(501)}
+ other := &connectedBridgeAgent{uid: 502, sessionType: "Aqua"}
+ cases := []struct {
+  name string
+  agents map[*connectedBridgeAgent]struct{}
+  uid uint32
+  known bool
+  want *connectedBridgeAgent
+ }{
+  {"boot uses login agent", map[*connectedBridgeAgent]struct{}{login: {}, other: {}}, 0, true, login},
+  {"login transition waits for Aqua instead of stale login agent", map[*connectedBridgeAgent]struct{}{login: {}}, 501, true, nil},
+  {"wrong user cannot capture current desktop", map[*connectedBridgeAgent]struct{}{login: {}, other: {}}, 501, true, nil},
+  {"Aqua ready", map[*connectedBridgeAgent]struct{}{login: {}, aqua: {}, other: {}}, 501, true, aqua},
+  {"logout waits for login agent", map[*connectedBridgeAgent]struct{}{aqua: {}}, 0, true, nil},
+  {"unknown console retains fallback", map[*connectedBridgeAgent]struct{}{login: {}}, 0, false, login},
+ }
+ for _, tt := range cases {
+  t.Run(tt.name, func(t *testing.T) {
+   if got := pickDarwinConsoleAgent(tt.agents, tt.uid, tt.known); got != tt.want { t.Fatal("selected wrong console agent") }
+  })
+ }
+}
