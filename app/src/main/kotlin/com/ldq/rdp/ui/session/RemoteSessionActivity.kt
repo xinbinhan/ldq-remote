@@ -1732,15 +1732,17 @@ private fun RemoteSessionScreen(
   }
 
   var wasFileTransferPageOpen by remember { mutableStateOf(false) }
+  var wasComputerKeyboardOpen by remember { mutableStateOf(false) }
   LaunchedEffect(toolbarExpanded, showFileTransferPage, showComputerKeyboard) {
     val overlaySuspended = toolbarExpanded || showFileTransferPage || showComputerKeyboard
     onSetOverlayCaptureSuspended(overlaySuspended)
-    if ((wasToolbarExpanded && !toolbarExpanded) || (wasFileTransferPageOpen && !showFileTransferPage)) {
+    if ((wasToolbarExpanded && !toolbarExpanded) || (wasFileTransferPageOpen && !showFileTransferPage) || (wasComputerKeyboardOpen && !showComputerKeyboard)) {
       focusManager.clearFocus(force = true)
       onRestoreCanvasFocus()
     }
     wasToolbarExpanded = toolbarExpanded
     wasFileTransferPageOpen = showFileTransferPage
+    wasComputerKeyboardOpen = showComputerKeyboard
   }
   LaunchedEffect(isFloatingMode) {
     if (isFloatingMode) {
@@ -4057,6 +4059,7 @@ private fun RemoteSessionScreen(
       BackHandler { showComputerKeyboard = false }
       ComputerKeyboardPanel(
         controller = accessoryKeyController,
+        heldModifiers = heldModifiers,
         isMacOsHost = profile.isMacOsHost,
         onDismiss = {
           showComputerKeyboard = false

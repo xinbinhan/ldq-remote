@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.ldq.rdp.input.AccessoryKeyAction
 import com.ldq.rdp.input.AccessoryKeyController
 import com.ldq.rdp.input.ComputerKeyboardModifiers
+import com.ldq.rdp.input.SoftKeyboardHeldModifiers
 import com.ldq.rdp.input.WindowsScancodeMap
 
 private data class ComputerKey(val label: String, val code: Int, val weight: Float = 1f)
@@ -25,6 +26,7 @@ private data class ComputerKey(val label: String, val code: Int, val weight: Flo
 @Composable
 internal fun ComputerKeyboardPanel(
   controller: AccessoryKeyController,
+  heldModifiers: SoftKeyboardHeldModifiers,
   isMacOsHost: Boolean,
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
@@ -57,11 +59,11 @@ internal fun ComputerKeyboardPanel(
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         rows.forEach { row ->
           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            row.forEach { item ->
-              val scancode = WindowsScancodeMap.fromAndroidKeyCode(item.code) ?: return@forEach
+            row.forEach keyLoop@ { item ->
+              val scancode = WindowsScancodeMap.fromAndroidKeyCode(item.code) ?: return@keyLoop
               val isModifier = WindowsScancodeMap.isModifier(scancode)
               // Revision invalidates the visual snapshot; key state remains owned by the controller.
-              val selected = remember(modifierRevision, item.code) { modifiers.isSelected(item.code) }
+              val selected = remember(modifierRevision, item.code, heldModifiers) { modifiers.isSelected(item.code) }
               if (isModifier) {
                 androidx.compose.material3.OutlinedButton(
                   onClick = { modifiers.toggle(item.code); modifierRevision += 1 },
