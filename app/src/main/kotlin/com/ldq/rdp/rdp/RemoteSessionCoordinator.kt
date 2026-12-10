@@ -26,6 +26,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -228,6 +229,8 @@ object RemoteSessionCoordinator {
 
   private val mainHandler = Handler(Looper.getMainLooper())
   private val previewScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private val _previewRevision = MutableStateFlow(0L)
+  val previewRevision: StateFlow<Long> = _previewRevision.asStateFlow()
   private val lock = Any()
 
   @Volatile private var currentSession: ActiveSession? = null
@@ -708,7 +711,9 @@ object RemoteSessionCoordinator {
       runCatching {
         val bytes = java.io.ByteArrayOutputStream()
         if (compact.compress(Bitmap.CompressFormat.JPEG, 94, bytes)) {
-          ProfileRepository(context.applicationContext).saveWallpaperBytes("$profileId-session-hd", "", bytes.toByteArray())
+          if (ProfileRepository(context.applicationContext).saveWallpaperBytes("$profileId-session-hd", "", bytes.toByteArray())) {
+            _previewRevision.update { it + 1 }
+          }
         }
       }
       compact.recycle()

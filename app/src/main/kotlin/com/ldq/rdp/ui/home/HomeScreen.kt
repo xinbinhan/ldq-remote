@@ -241,6 +241,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
   val hasActiveSession by RemoteSessionCoordinator.hasActiveSession.collectAsStateWithLifecycle()
   val activeSessionProfile by RemoteSessionCoordinator.activeProfile.collectAsStateWithLifecycle()
   val isFloatingMode by RemoteSessionCoordinator.isFloatingMode.collectAsStateWithLifecycle()
+  val previewRevision by RemoteSessionCoordinator.previewRevision.collectAsStateWithLifecycle()
 
   fun decodeBitmapOrNull(bytes: ByteArray?): ImageBitmap? {
     if (bytes == null || bytes.isEmpty()) return null
@@ -555,7 +556,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     }
   }
 
-  LaunchedEffect(profiles.map { "${it.id}:${it.wallpaperHash}" }) {
+  LaunchedEffect(profiles.map { "${it.id}:${it.wallpaperHash}" }, previewRevision) {
     reloadCachedWallpapers(profiles)
   }
 
