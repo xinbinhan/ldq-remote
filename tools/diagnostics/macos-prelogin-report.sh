@@ -11,11 +11,13 @@ for target in "/Applications/BB远控.app/Contents/MacOS/ldq-remote" "/Applicati
   /usr/bin/codesign -d -r- --verbose=2 "$target" 2>&1 | /usr/bin/grep -E '^(Identifier=|TeamIdentifier=|Authority=|designated)' || true
   /usr/bin/codesign --verify --strict "$target" 2>&1 || true
 done
+printf '%s\n' '=== pre-login input marker ==='
+/usr/bin/otool -l '/Applications/BB远控.app/Contents/Helpers/ldq-remote-streamer' 2>/dev/null | /usr/bin/awk '$1 == "sectname" && $2 == "__cgpreloginapp" { found = 1 } END { print "preloginInputMarker=" (found ? "present" : "missing") }'
 printf '%s\n' '=== login agent executable ==='
 /usr/libexec/PlistBuddy -c 'Print :ProgramArguments:0' /Library/LaunchAgents/com.ldq.remote.loginagent.plist 2>&1 || true
 printf '%s\n' '=== capture process diagnostics (actual launchd session, last 1500 log lines) ==='
 if [ -r /Library/Logs/ldq-remote/service.log ]; then
-  /usr/bin/tail -n 1500 /Library/Logs/ldq-remote/service.log | /usr/bin/grep -E '\[capture-access\]|session-end|capture/encode|starting login wait' | /usr/bin/tail -n 60 || true
+  /usr/bin/tail -n 1500 /Library/Logs/ldq-remote/service.log | /usr/bin/grep -E '\[capture-access\]|\[input-access\]|\[input\]|session-end|capture/encode|starting login wait' | /usr/bin/tail -n 60 || true
 else
   printf '%s\n' 'Service log unavailable; run this read-only script with sudo.'
 fi

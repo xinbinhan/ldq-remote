@@ -68,6 +68,12 @@ let package = Package(
                     "-Xlinker", "__TEXT",
                     "-Xlinker", "__info_plist",
                     "-Xlinker", streamerInfoPlistPath,
+                    // Pre-login input marker used by Chromium Remote Desktop and RustDesk.
+                    // It does not grant TCC permissions; those are still checked independently.
+                    "-Xlinker", "-sectcreate",
+                    "-Xlinker", "__CGPreLoginApp",
+                    "-Xlinker", "__cgpreloginapp",
+                    "-Xlinker", "/dev/null",
                 ]),
             ]
         ),

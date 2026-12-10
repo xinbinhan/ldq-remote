@@ -121,6 +121,12 @@ else
 fi
 
 chmod +x "${MACOS_DIR}/ldq-remote" "${MACOS_DIR}/ldq-remote-service" "${HELPERS_DIR}/ldq-remote-streamer"
+# Fail packaging if the actual shipped input injector loses its pre-login marker.
+/usr/bin/otool -l "${HELPERS_DIR}/ldq-remote-streamer" | /usr/bin/awk '
+  $1 == "sectname" && $2 == "__cgpreloginapp" { found = 1 }
+  END { if (!found) { print "ERROR: streamer lacks __CGPreLoginApp section" > "/dev/stderr"; exit 1 } }
+'
+
 if [[ -f "${HELPERS_DIR}/ldq-remote-viewer" ]]; then
   chmod +x "${HELPERS_DIR}/ldq-remote-viewer"
 fi

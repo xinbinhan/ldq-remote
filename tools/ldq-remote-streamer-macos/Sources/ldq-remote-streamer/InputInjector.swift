@@ -39,6 +39,11 @@ final class InputInjector {
         lastAccessibilityTrusted = trusted
         lock.unlock()
 
+        if priorState == nil || priorState != trusted {
+            fputs("[input-access] accessibility=\(trusted) postEventAccess=\(CGPreflightPostEventAccess())\n", stderr)
+            fflush(stderr)
+        }
+
         if !trusted && priorState != false {
             fputs("[input] ⚠️ 未授予 macOS 辅助功能 (Accessibility) 权限：远程键鼠输入将被系统忽略，请在 系统设置 -> 隐私与安全性 -> 辅助功能 中勾选 BB远控\n", stderr)
             fflush(stderr)

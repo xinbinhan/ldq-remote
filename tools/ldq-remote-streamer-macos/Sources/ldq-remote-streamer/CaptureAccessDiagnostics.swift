@@ -12,7 +12,8 @@ enum CaptureAccessDiagnostics {
             "executable": Bundle.main.executableURL?.path ?? CommandLine.arguments.first ?? "unknown",
             "bundleIdentifier": Bundle.main.bundleIdentifier ?? "unavailable",
             "os": ProcessInfo.processInfo.operatingSystemVersionString,
-            "screenPreflight": CGPreflightScreenCaptureAccess(), "accessibility": AXIsProcessTrusted()
+            "screenPreflight": CGPreflightScreenCaptureAccess(), "accessibility": AXIsProcessTrusted(),
+            "postEventAccess": CGPreflightPostEventAccess()
         ]
         if let error {
             let ns = error as NSError
