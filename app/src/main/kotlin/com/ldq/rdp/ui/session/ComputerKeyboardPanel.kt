@@ -29,7 +29,7 @@ internal fun ComputerKeyboardPanel(
 ) {
   val modifiers = remember(controller) { ComputerKeyboardModifiers(controller) }
   var modifierRevision by remember { mutableIntStateOf(0) }
-  var numberPad by remember { mutableStateOf(false) }
+  var tab by remember { mutableIntStateOf(0) }
   var expandedHeight by remember { mutableStateOf(false) }
   DisposableEffect(controller) {
     onDispose {
@@ -41,8 +41,10 @@ internal fun ComputerKeyboardPanel(
     modifiers.release()
     modifierRevision += 1
   }
-  val rows = remember(numberPad, isMacOsHost) { computerKeyboardRows(numberPad, isMacOsHost) }
   val configuration = LocalConfiguration.current
+  val compact = configuration.screenWidthDp < 600
+  LaunchedEffect(compact) { if (!compact && tab == 1) tab = 0 }
+  val rows = remember(tab, isMacOsHost, compact) { computerKeyboardRows(tab == 2, isMacOsHost, compact, tab == 1) }
   // Six rows always remain visible, including in landscape; resizing never changes the desktop.
   val panelHeight = (configuration.screenHeightDp * if (expandedHeight) 0.72f else 0.55f)
     .coerceIn(196f, 380f).dp
@@ -58,8 +60,9 @@ internal fun ComputerKeyboardPanel(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        KeyboardTab("主键盘", !numberPad) { releaseModifiers(); numberPad = false }
-        KeyboardTab("导航·小键盘", numberPad) { releaseModifiers(); numberPad = true }
+        KeyboardTab("主键盘", tab == 0) { releaseModifiers(); tab = 0 }
+        if (compact) KeyboardTab("功能符号", tab == 1) { releaseModifiers(); tab = 1 }
+        KeyboardTab(if (compact) "导航数字" else "导航·小键盘", tab == 2) { releaseModifiers(); tab = 2 }
         Spacer(Modifier.weight(1f))
         TextButton(modifier = Modifier.width(36.dp), onClick = { releaseModifiers(); expandedHeight = !expandedHeight }, contentPadding = PaddingValues(0.dp)) {
           Text(if (expandedHeight) "缩小" else "放大", fontSize = 11.sp)

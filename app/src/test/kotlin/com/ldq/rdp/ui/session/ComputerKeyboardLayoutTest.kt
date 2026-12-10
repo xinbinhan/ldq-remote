@@ -6,6 +6,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ComputerKeyboardLayoutTest {
+  @Test fun narrowMainKeyboardKeepsKeysReadableAndMovesFunctionsToTheirOwnTab() {
+    val main = computerKeyboardRows(false, false, compact = true)
+    val functions = computerKeyboardRows(false, false, compact = true, functions = true)
+    assertEquals(6, main.size)
+    assertEquals(6, functions.size)
+    assertTrue(main.all { it.size <= 11 })
+    val mainCodes = main.flatten().mapNotNull { it.code }
+    assertFalse(KeyEvent.KEYCODE_F1 in mainCodes)
+    (KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z).forEach { assertTrue(it in mainCodes) }
+    val functionCodes = functions.flatten().mapNotNull { it.code }
+    (KeyEvent.KEYCODE_F1..KeyEvent.KEYCODE_F12).forEach { assertTrue(it in functionCodes) }
+  }
   @Test fun bothTabsUseSixRowsAndOnlySupportedPhysicalKeys() {
     for (mac in listOf(false, true)) for (numberPad in listOf(false, true)) {
       val rows = computerKeyboardRows(numberPad, mac)
