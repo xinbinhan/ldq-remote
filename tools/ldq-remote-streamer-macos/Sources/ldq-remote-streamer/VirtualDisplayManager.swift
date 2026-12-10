@@ -404,6 +404,7 @@ final class MacVirtualDisplayManager {
     private var activeExtendPlacement: ExtendPlacement = .right
     private var activePrivacyMode = false
     private var activeHeadlessFallback = false
+    private var activeManageWindows = true
     private final class TopologyReconfigBox {
         weak var owner: MacVirtualDisplayManager?
         init(owner: MacVirtualDisplayManager) {
@@ -540,7 +541,8 @@ final class MacVirtualDisplayManager {
         extendPlacement: ExtendPlacement,
         privacyScreen: Bool,
         headlessFallback: Bool,
-        blockHostInput: Bool
+        blockHostInput: Bool,
+        manageWindows: Bool = true
     ) -> (displayID: CGDirectDisplayID, spec: VirtualDisplaySpec, boundsPts: CGRect)? {
         guard LdqMacVirtualDisplayBridge.isRuntimeAvailable() else {
             fputs("[vdd] ❌ CGVirtualDisplay runtime unavailable on this macOS system\n", stderr)
@@ -699,6 +701,7 @@ final class MacVirtualDisplayManager {
         activeExtendPlacement = extendPlacement
         activePrivacyMode = effPrivacy
         activeHeadlessFallback = headlessFallback
+        activeManageWindows = manageWindows
         primaryReassertCount = 0
         lock.unlock()
 
@@ -709,12 +712,12 @@ final class MacVirtualDisplayManager {
         }
 
         curtain.update(enabled: effPrivacy, virtualDisplayID: did)
-        if !extendDisplay && !physIDs.isEmpty {
+        if manageWindows && !extendDisplay && !physIDs.isEmpty {
             clampOpenWindowsToVirtualBounds(virtualBounds: finalBounds)
             if effPrivacy || newlyCreated || wasExtend {
                 CGWarpMouseCursorPosition(CGPoint(x: finalBounds.midX, y: finalBounds.midY))
             }
-        } else if effPrivacy {
+        } else if manageWindows && effPrivacy {
             clampOpenWindowsToVirtualBounds(virtualBounds: finalBounds)
             CGWarpMouseCursorPosition(CGPoint(x: finalBounds.midX, y: finalBounds.midY))
         }
@@ -889,6 +892,7 @@ final class MacVirtualDisplayManager {
         lastPrimaryReassertNs = nowNs
         primaryReassertCount += 1
         let privacyDesired = activePrivacyMode
+        let manageWindows = activeManageWindows
         lock.unlock()
 
         let entries = Self.primaryVirtualOriginEntries(
@@ -901,7 +905,7 @@ final class MacVirtualDisplayManager {
         fflush(stdout)
 
         let bounds = CGDisplayBounds(did)
-        clampOpenWindowsToVirtualBounds(virtualBounds: bounds)
+        if manageWindows { clampOpenWindowsToVirtualBounds(virtualBounds: bounds) }
         if privacyDesired && Self.canEngagePrivacyCurtain(
             requestedPrivacy: true,
             extendDisplay: false,
@@ -928,6 +932,7 @@ final class MacVirtualDisplayManager {
         activeExtendMode = false
         activePrivacyMode = false
         activeHeadlessFallback = false
+        activeManageWindows = true
         lock.unlock()
 
         if let b {

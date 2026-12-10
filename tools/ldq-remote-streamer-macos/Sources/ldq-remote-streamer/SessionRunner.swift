@@ -39,6 +39,8 @@ private final class ActiveSessionContext {
     var audioEncoder: AudioStreamEncoder?
     var activeGeometry: DisplayGeometryInfo?
     var selectedPhysicalDisplayID: CGDirectDisplayID?
+    var preloginDisplay = PreloginDisplaySelection.adaptive
+    var captureStartedAtNs: UInt64 = 0
     var switchPhysicalDisplayRequested = false
     var switchSpaceAfterCapture = false
     var firstSpaceAfterCapture = false
@@ -282,6 +284,7 @@ final class StreamServerRuntime {
             state.lock.lock()
             let automaticUnlockPending = state.automaticUnlockPending
             let automaticUnlockFailed = state.automaticUnlockFailed
+            let preloginDisplay = state.preloginDisplay
             let advanceDisplay = state.switchPhysicalDisplayRequested
             let previousDisplayID = advanceDisplay ? state.activeGeometry?.displayID : state.selectedPhysicalDisplayID
             state.switchPhysicalDisplayRequested = false
@@ -299,13 +302,14 @@ final class StreamServerRuntime {
                 let currentVirtualID = state.vddManager.currentDisplayID
                 let physDisplays = MacVirtualDisplayManager.activePhysicalDisplayIDs(excluding: currentVirtualID)
                 let headlessFallback = physDisplays.isEmpty && !curCfg.useVirtualDisplay && !curCfg.extendDisplay
-                let deferVirtualForLock = lockedOrPreLogin && !physDisplays.isEmpty
+                let deferVirtualForLock = preloginDisplay.deferVirtual(loginWindow: self.sessionMode == .loginWindow,
+                    locked: lockedOrPreLogin, hasPhysical: !physDisplays.isEmpty)
                 if self.sessionMode != .loginWindow && !lockedOrPreLogin && !CGPreflightScreenCaptureAccess() {
                     fputs("[session] failed to start macOS capture/encode: 未授予屏幕录制 TCC 权限，请在 系统设置 -> 隐私与安全性 -> 录屏与系统录音 中开启 BB远控\n", stderr)
                     fflush(stderr)
                     return false
                 }
-                let wantVirtual = !deferVirtualForLock && MacScreenCyclePolicy.wantsVirtualCapture(
+                var wantVirtual = !deferVirtualForLock && MacScreenCyclePolicy.wantsVirtualCapture(
                     useVirtual: curCfg.useVirtualDisplay, privacy: curCfg.privacyScreen,
                     extend: curCfg.extendDisplay, hasPhysical: !physDisplays.isEmpty)
                 let physicalPrivacy = curCfg.privacyScreen && !curCfg.extendDisplay && !physDisplays.isEmpty
@@ -331,19 +335,28 @@ final class StreamServerRuntime {
                         extendPlacement: curCfg.extendPlacement,
                         privacyScreen: false,
                         headlessFallback: headlessFallback,
-                        blockHostInput: physicalPrivacy || curCfg.blockHostInput
+                        blockHostInput: self.sessionMode != .loginWindow && (physicalPrivacy || curCfg.blockHostInput),
+                        manageWindows: self.sessionMode != .loginWindow
                     ) {
                         targetDisplayID = activated.displayID
                         exactStreamW = activated.spec.streamWidth
                         exactStreamH = activated.spec.streamHeight
                         expectedLogicalW = activated.spec.logicalWidth
                         expectedLogicalH = activated.spec.logicalHeight
+                    } else if self.sessionMode == .loginWindow && !physDisplays.isEmpty {
+                        state.lock.lock()
+                        state.preloginDisplay.recoverToPhysical(hasPhysical: true)
+                        state.lock.unlock()
+                        wantVirtual = false
+                        fputs("[login-display] virtual display unavailable; recovering physical login screen\n", stderr)
+                        fflush(stderr)
                     } else {
                         fputs("[session] failed to activate macOS virtual display\n", stderr)
                         fflush(stderr)
                         return false
                     }
-                } else {
+                }
+                if !wantVirtual {
                     // With physical privacy active, an inactive VDD must not stop the shared
                     // input guard during capture reinitialization or display-mode changes.
                     if !physicalPrivacy || state.vddManager.currentDisplayID != 0 {
@@ -496,7 +509,8 @@ final class StreamServerRuntime {
                         exactStreamH: exactStreamH,
                         expectedLogicalW: expectedLogicalW,
                         expectedLogicalH: expectedLogicalH,
-                        requireSettledPhysicalMode: !wantVirtual && expectedLogicalW != nil
+                        requireSettledPhysicalMode: (self.sessionMode == .loginWindow && wantVirtual)
+                            || (!wantVirtual && expectedLogicalW != nil)
                     )
                     fputs("[display-config] applied requested=\(curCfg.requestedWidth)x\(curCfg.requestedHeight) displayID=\(geom.displayID) source=\(geom.pixelWidth)x\(geom.pixelHeight) output=\(geom.streamWidth)x\(geom.streamHeight) virtual=\(wantVirtual) privacy=\(curCfg.privacyScreen)\n", stdout)
                     fflush(stdout)
@@ -572,8 +586,14 @@ final class StreamServerRuntime {
                         aEnc?.close()
                         return false
                     }
-                    try cap.start()
-                    if wantVirtual && !physicalPrivacy {
+                    do { try cap.start() }
+                    catch {
+                        cap.stop()
+                        vidEnc.close()
+                        aEnc?.close()
+                        throw error
+                    }
+                    if wantVirtual && !physicalPrivacy && self.sessionMode != .loginWindow {
                         state.vddManager.updateInputAndPrivacyGuards(
                             blockHostInput: curCfg.blockHostInput,
                             extendDisplay: curCfg.extendDisplay,
@@ -591,6 +611,7 @@ final class StreamServerRuntime {
                     state.capturer = cap
                     state.startedLockedOrPreLogin = lockedOrPreLogin
                     state.startedWithFallbackCanvas = false
+                    state.captureStartedAtNs = DispatchTime.now().uptimeNanoseconds
                     let switchSpace = state.switchSpaceAfterCapture
                     state.switchSpaceAfterCapture = false
                     let firstSpace = state.firstSpaceAfterCapture
@@ -604,6 +625,16 @@ final class StreamServerRuntime {
                     return true
                 } catch {
                     CaptureAccessDiagnostics.log(mode: self.sessionMode, stage: "screen-capture-failed", error: error)
+                    if self.sessionMode == .loginWindow && wantVirtual && !physDisplays.isEmpty {
+                        state.lock.lock()
+                        let retryPhysical = state.preloginDisplay.recoverToPhysical(hasPhysical: true)
+                        state.lock.unlock()
+                        if retryPhysical {
+                            fputs("[login-display] virtual capture failed; retrying physical screen without disconnecting\n", stderr)
+                            fflush(stderr)
+                            return startMedia(curCfg)
+                        }
+                    }
                     if self.sessionMode == .loginWindow || lockedOrPreLogin {
                         return startFallbackCanvas(error.localizedDescription)
                     }
@@ -768,6 +799,14 @@ final class StreamServerRuntime {
 
                 case MsgType.specialAction.rawValue:
                     if let act = body.first {
+                        if self.sessionMode == .loginWindow && (act == SpecialAction.nextSpace || act == SpecialAction.nextPhysicalDisplay) {
+                            state.lock.lock()
+                            state.preloginDisplay.toggle()
+                            state.configDirty = true
+                            state.forceIDR = true
+                            state.lock.unlock()
+                            continue
+                        }
                         if act == SpecialAction.nextSpace {
                             fputs("[spaces] 收到切换空间指令 (mode=\(self.sessionMode) display=\(geom?.displayID ?? 0))\n", stderr)
                             if self.sessionMode != .loginWindow {
@@ -874,6 +913,7 @@ final class StreamServerRuntime {
             let curGeom = state.activeGeometry
             let curEnc = state.encoder
             let curCap = state.capturer
+            let captureStartedAtNs = state.captureStartedAtNs
             let startedLocked = state.startedLockedOrPreLogin
             let usingFallback = state.startedWithFallbackCanvas
             if needReinit {
@@ -906,7 +946,8 @@ final class StreamServerRuntime {
                 curEnc?.setBitrate(curCfg.effectiveBitrateBps)
             }
             if needInputBlock {
-                if state.vddManager.currentDisplayID != 0 {
+                if self.sessionMode == .loginWindow { state.vddManager.inputGuard.stop() }
+                else if state.vddManager.currentDisplayID != 0 {
                     state.vddManager.updateInputAndPrivacyGuards(
                         blockHostInput: curCfg.blockHostInput || curCfg.privacyScreen,
                         extendDisplay: curCfg.extendDisplay,
@@ -935,6 +976,20 @@ final class StreamServerRuntime {
             }
 
             let nowNs = DispatchTime.now().uptimeNanoseconds
+            if self.sessionMode == .loginWindow, !usingFallback, state.vddManager.currentDisplayID != 0,
+                captureStartedAtNs > 0, nowNs >= captureStartedAtNs,
+                nowNs - captureStartedAtNs >= 3_000_000_000, let cap = curCap, !cap.hasEmittedAnyFrame() {
+                let hasPhysical = !MacVirtualDisplayManager.activePhysicalDisplayIDs(excluding: state.vddManager.currentDisplayID).isEmpty
+                state.lock.lock()
+                let recovered = state.preloginDisplay.recoverToPhysical(hasPhysical: hasPhysical)
+                if recovered { state.configDirty = true }
+                state.lock.unlock()
+                if recovered {
+                    fputs("[login-display] no virtual frames; recovering physical login screen\n", stderr)
+                    fflush(stderr)
+                    continue
+                }
+            }
             if nowNs >= lastLockCheckNs, (nowNs - lastLockCheckNs) >= 250_000_000 {
                 lastLockCheckNs = nowNs
                 if curCfg.redirectAudio && self.sessionMode != .loginWindow && !startedLocked && !usingFallback {

@@ -23,8 +23,8 @@ public enum MacScreenCyclePolicy {
         return Array(repeating: -1, count: index)
     }
 
-    // A dedicated workspace can match arbitrary client aspect ratios. Login/locked
-    // capture is deferred by SessionRunner before this policy is evaluated.
+    // A dedicated workspace can match arbitrary client aspect ratios. SessionRunner
+    // keeps warm lock screens physical and applies recovery policy to cold login.
     public static func wantsVirtualCapture(useVirtual: Bool, privacy: Bool, extend: Bool, hasPhysical: Bool) -> Bool {
         true
     }
