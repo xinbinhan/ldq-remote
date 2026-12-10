@@ -316,7 +316,7 @@ elif [ -x "/Library/Application Support/ldq-remote/bin/ldq-remote-streamer" ]; t
 fi
 if [ -n "$RESTORE_STREAMER" ]; then
   if [ "$(/usr/bin/id -u)" -eq 0 ] && [ -n "$CONSOLE_UID" ]; then
-    /bin/launchctl asuser "$CONSOLE_UID" "$RESTORE_STREAMER" --restore-audio --restore-displays >/dev/null 2>&1 || true
+    /bin/launchctl asuser "$CONSOLE_UID" /usr/bin/sudo -H -u "#$CONSOLE_UID" "$RESTORE_STREAMER" --restore-audio --restore-displays >/dev/null 2>&1 || true
   else
     "$RESTORE_STREAMER" --restore-audio --restore-displays >/dev/null 2>&1 || true
   fi
@@ -393,7 +393,7 @@ if [ -d "$FINAL_APP" ]; then
     OPEN_ARGS=("${OPEN_ARGS[@]}" "--args" "-minimized")
   fi
   if [ "$(/usr/bin/id -u)" -eq 0 ] && [ -n "$CONSOLE_UID" ]; then
-    /bin/launchctl asuser "$CONSOLE_UID" /usr/bin/env -u TMPDIR /usr/bin/open "${OPEN_ARGS[@]}" >/dev/null 2>&1 || true
+    /bin/launchctl asuser "$CONSOLE_UID" /usr/bin/sudo -H -u "#$CONSOLE_UID" /usr/bin/env -u TMPDIR /usr/bin/open "${OPEN_ARGS[@]}" >/dev/null 2>&1 || true
   else
     /usr/bin/env -u TMPDIR /usr/bin/open "${OPEN_ARGS[@]}" >/dev/null 2>&1 || true
   fi

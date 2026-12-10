@@ -452,7 +452,7 @@ func TestDarwinSelfUpdatePlanAndScriptGeneration(t *testing.T) {
 		`--restore-audio --restore-displays`,
 		`codesign --verify --deep --strict`,
 		`service sync-installed -notify-updating=false -start="$START_FLAG"`,
-		`/bin/launchctl asuser "$CONSOLE_UID" /usr/bin/env -u TMPDIR /usr/bin/open "${OPEN_ARGS[@]}"`,
+		`/bin/launchctl asuser "$CONSOLE_UID" /usr/bin/sudo -H -u "#$CONSOLE_UID" /usr/bin/env -u TMPDIR /usr/bin/open "${OPEN_ARGS[@]}"`,
 	} {
 		if !strings.Contains(script, needle) {
 			t.Fatalf("expected generated update script to contain %q", needle)

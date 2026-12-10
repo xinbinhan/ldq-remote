@@ -24,16 +24,22 @@ func TestMacOSRootUpdateWorkerLaunchAndCleanup(t *testing.T) {
 	ready := filepath.Join(d, darwinUpdateReadyFile)
 	ack := filepath.Join(d, darwinUpdateAckFile)
 	done := filepath.Join(d, "done")
+	userUIDPath := filepath.Join(d, "user-uid")
 	worker := filepath.Join(d, "worker's test.sh")
 	fixture := fmt.Sprintf(`#!/bin/bash
 /usr/bin/id -u > %s
 /bin/chmod 644 %s
 for i in $(/usr/bin/seq 1 100); do
- if [ -f %s ]; then /usr/bin/printf done > %s; exit 0; fi
+ if [ -f %s ]; then
+  /bin/launchctl asuser %d /usr/bin/sudo -H -u '#%d' /usr/bin/id -u > %s || exit 1
+  /bin/chmod 644 %s
+  /usr/bin/printf done > %s
+  exit 0
+ fi
  /bin/sleep 0.1
 done
 exit 1
-`, shellSingleQuote(ready), shellSingleQuote(ready), shellSingleQuote(ack), shellSingleQuote(done))
+`, shellSingleQuote(ready), shellSingleQuote(ready), shellSingleQuote(ack), os.Getuid(), os.Getuid(), shellSingleQuote(userUIDPath), shellSingleQuote(userUIDPath), shellSingleQuote(done))
 	if e := os.WriteFile(worker, []byte(fixture), 0755); e != nil {
 		t.Fatal(e)
 	}
@@ -58,6 +64,10 @@ exit 1
 	for time.Now().Before(deadline) {
 		if raw, e := os.ReadFile(done); e == nil && strings.TrimSpace(string(raw)) == "done" {
 			if e := exec.Command("/usr/bin/sudo", "-n", "/bin/launchctl", "print", "system/"+label).Run(); e != nil {
+				raw, err := os.ReadFile(userUIDPath)
+				if err != nil || strings.TrimSpace(string(raw)) != strconv.Itoa(os.Getuid()) {
+					t.Fatalf("GUI handoff retained wrong uid: %s %v", raw, err)
+				}
 				return
 			}
 		}
