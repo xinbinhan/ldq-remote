@@ -703,15 +703,15 @@ object RemoteSessionCoordinator {
 
   fun saveSessionPreview(context: Context, profileId: String, bitmap: Bitmap) {
     if (bitmap.isRecycled || profileId.isBlank()) return
-    val height = (bitmap.height * 320.0 / bitmap.width.coerceAtLeast(1)).roundToInt().coerceIn(1, 640)
-    val compact = Bitmap.createScaledBitmap(bitmap, 320, height, true)
+    val compact = copySessionPreview(bitmap) ?: return
     previewScope.launch {
       runCatching {
         val bytes = java.io.ByteArrayOutputStream()
-        compact.compress(Bitmap.CompressFormat.JPEG, 80, bytes)
-        ProfileRepository(context.applicationContext).saveWallpaperBytes("$profileId-session", "", bytes.toByteArray())
+        if (compact.compress(Bitmap.CompressFormat.JPEG, 94, bytes)) {
+          ProfileRepository(context.applicationContext).saveWallpaperBytes("$profileId-session-hd", "", bytes.toByteArray())
+        }
       }
-      if (compact !== bitmap) compact.recycle()
+      compact.recycle()
     }
   }
 

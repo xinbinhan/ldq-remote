@@ -638,9 +638,12 @@ class ProfileRepository(
   }
 
   fun loadWallpaperBytes(profileId: String): ByteArray? = synchronized(profileIoLock) {
-    val preview = wallpaperFile("$profileId-session")
-    val f = preview.takeIf { it.isFile && it.length() > 0 } ?: wallpaperFile(profileId)
-    if (f.exists() && f.isFile && f.length() > 0L) runCatching { f.readBytes() }.getOrNull() else null
+    // Prefer new high-resolution session snapshots. A legacy 320px snapshot must
+    // not hide a sharper host wallpaper while waiting for the next connection.
+    listOf(wallpaperFile("$profileId-session-hd"), wallpaperFile(profileId), wallpaperFile("$profileId-session"))
+      .firstNotNullOfOrNull { f ->
+        if (f.isFile && f.length() > 0L) runCatching { f.readBytes() }.getOrNull() else null
+      }
   }
 
   fun saveWallpaperBase64(profileId: String, hash: String, base64Data: String): Boolean {
@@ -711,6 +714,7 @@ class ProfileRepository(
     if (profileId.isBlank()) return@synchronized
     runCatching { wallpaperFile(profileId).delete() }
     runCatching { wallpaperFile("$profileId-session").delete() }
+    runCatching { wallpaperFile("$profileId-session-hd").delete() }
     Unit
   }
 
