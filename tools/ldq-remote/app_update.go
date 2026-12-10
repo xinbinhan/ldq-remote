@@ -429,6 +429,9 @@ func selectManifestTargetForOS(manifest UpdateManifest, goos, arch string) (Wind
 
 func selectPlatformUpdateAsset(target WindowsManifestTarget, goos, installMode string) *UpdateAsset {
 	if strings.ToLower(strings.TrimSpace(goos)) == "darwin" {
+		if installMode == "installer" && target.Setup != nil && strings.HasSuffix(strings.ToLower(target.Setup.Name), ".pkg") && strings.TrimSpace(target.Setup.URL) != "" {
+			return target.Setup
+		}
 		if target.DMG != nil && strings.TrimSpace(target.DMG.URL) != "" {
 			return target.DMG
 		}
@@ -774,7 +777,9 @@ func (a *App) InstallAppUpdate() (AppUpdateStatus, error) {
 	a.updateMu.Unlock()
 	a.emitUpdateStateEvent(instState)
 
-	a.notifyServiceUpdatingBestEffort()
+	if stdruntime.GOOS != "darwin" {
+		a.notifyServiceUpdatingBestEffort()
+	}
 
 	lowerName := strings.ToLower(safeName)
 	if strings.HasSuffix(lowerName, ".zip") {

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -11,6 +12,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
+	"time"
 
 	tunnel "com.ldq/ldq-tunnel"
 )
@@ -165,23 +168,41 @@ func launchDarwinSelfUpdater(pkgKind, pkgPath, cleanupDir, hintAppDir string) er
 		return fmt.Errorf("写入 macOS 自更新脚本失败: %w", err)
 	}
 
+	launchLog := filepath.Join(workDir, "launch.log")
+	logFile, err := os.OpenFile(launchLog, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	if err != nil {
+		return fmt.Errorf("创建安装启动日志失败: %w", err)
+	}
+	_ = logFile.Close()
+	waitForWorker := func() error {
+		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+		defer cancel()
+		return waitDarwinUpdateHandoff(ctx, workDir, needsAdmin, logPath, launchLog)
+	}
+
 	if !needsAdmin {
 		cmd := exec.Command("/bin/bash", scriptPath)
 		cmd.Stdin = nil
-		cmd.Stdout = nil
-		cmd.Stderr = nil
+		output, err := os.OpenFile(launchLog, os.O_WRONLY|os.O_APPEND, 0600)
+		if err != nil {
+			return err
+		}
+		defer output.Close()
+		cmd.Stdout = output
+		cmd.Stderr = output
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 		if err := cmd.Start(); err != nil {
 			_ = os.RemoveAll(workDir)
 			return fmt.Errorf("启动 macOS 自更新脚本失败: %w", err)
 		}
-		_ = cmd.Process.Release()
-		return nil
+		go func() { _ = cmd.Wait() }()
+		return waitForWorker()
 	}
 
-	// Launch detached root worker via a single administrator prompt; osascript returns immediately
-	// after spawning background nohup script so the GUI exits cleanly without hanging the prompt.
+	// Administrator authorization submits a one-shot launchd job. The GUI remains
+	// running until the actual worker confirms staging and its effective uid.
 	bootstrapPath := filepath.Join(workDir, "launch-root.sh")
-	bootstrapBody := fmt.Sprintf("#!/bin/bash\n/usr/bin/nohup /bin/bash %s </dev/null >/dev/null 2>&1 &\n", shellSingleQuote(scriptPath))
+	bootstrapBody := buildDarwinUpdateBootstrap(scriptPath, workDir, launchLog, "com.ldq.remote.update."+filepath.Base(workDir))
 	if err := os.WriteFile(bootstrapPath, []byte(bootstrapBody), 0o755); err != nil {
 		_ = os.RemoveAll(workDir)
 		return fmt.Errorf("写入提权引导脚本失败: %w", err)
@@ -205,7 +226,7 @@ func launchDarwinSelfUpdater(pkgKind, pkgPath, cleanupDir, hintAppDir string) er
 		}
 		return fmt.Errorf("管理员授权失败: %s", msg)
 	}
-	return nil
+	return waitForWorker()
 }
 
 func appleScriptQuoted(s string) string {

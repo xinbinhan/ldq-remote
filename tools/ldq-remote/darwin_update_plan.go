@@ -47,10 +47,6 @@ func resolveDarwinEnclosingAppBundle(path string) string {
 	return ""
 }
 
-func shellSingleQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
-}
-
 type darwinUpdatePlan struct {
 	PkgKind       string // "zip_staged" | "dmg" | "tar_gz" | "pkg"
 	PkgPath       string // staged extracted dir (zip_staged) or installer/archive file path
@@ -108,7 +104,11 @@ func buildDarwinSelfUpdateScript(plan darwinUpdatePlan, workDir string) string {
 	b.WriteString("CONSOLE_USER=" + shellSingleQuote(plan.ConsoleUser) + "\n")
 	b.WriteString("CONSOLE_HOME=" + shellSingleQuote(plan.ConsoleHome) + "\n")
 	b.WriteString("WAS_MINIMIZED=" + shellSingleQuote(minimizedFlag) + "\n")
-	b.WriteString("LOG_FILE=" + shellSingleQuote(logPath) + "\n\n")
+	b.WriteString("LOG_FILE=" + shellSingleQuote(logPath) + "\n")
+	b.WriteString("READY_FILE=" + shellSingleQuote(filepath.Join(workDir, darwinUpdateReadyFile)) + "\n")
+	b.WriteString("ACK_FILE=" + shellSingleQuote(filepath.Join(workDir, darwinUpdateAckFile)) + "\n")
+	b.WriteString("ABORT_FILE=" + shellSingleQuote(filepath.Join(workDir, darwinUpdateAbortFile)) + "\n")
+	b.WriteString("FAILED_FILE=" + shellSingleQuote(filepath.Join(workDir, darwinUpdateFailedFile)) + "\n\n")
 
 	b.WriteString(`/bin/mkdir -p "$(/usr/bin/dirname "$LOG_FILE")" 2>/dev/null || true
 exec >>"$LOG_FILE" 2>&1
@@ -120,11 +120,19 @@ STAGE_APP="$WORK_DIR/staged.app"
 MOUNTED=0
 
 cleanup() {
+  code=$?
+  trap - EXIT
+  if [ "$code" -ne 0 ]; then
+    /usr/bin/printf '安装脚本退出，状态 %s\n' "$code" > "$FAILED_FILE"
+    /bin/chmod 644 "$FAILED_FILE" 2>/dev/null || true
+  fi
   if [ "$MOUNTED" = "1" ]; then
     /usr/bin/hdiutil detach "$MNT_DIR" -force >/dev/null 2>&1 || true
   fi
-  [ -n "$WORK_DIR" ] && /bin/rm -rf "$WORK_DIR" >/dev/null 2>&1 || true
-  if [ -n "$CLEANUP_DIR" ] && [ "$CLEANUP_DIR" != "/" ]; then
+  if [ "$code" = "0" ]; then
+    [ -n "$WORK_DIR" ] && /bin/rm -rf "$WORK_DIR" >/dev/null 2>&1 || true
+  fi
+  if [ "$code" = "0" ] && [ -n "$CLEANUP_DIR" ] && [ "$CLEANUP_DIR" != "/" ]; then
     /bin/rm -rf "$CLEANUP_DIR" >/dev/null 2>&1 || true
   fi
 }
@@ -222,23 +230,26 @@ if [ -n "$FOUND_APP" ]; then
   if [ -d "$STAGE_APP/Contents/Helpers" ]; then
     /bin/chmod +x "$STAGE_APP/Contents/Helpers/"* >/dev/null 2>&1 || true
   fi
-  if ! /usr/bin/codesign --verify --deep --strict "$STAGE_APP" >/dev/null 2>&1; then
-    [ -f "$STAGE_APP/Contents/MacOS/ldq-remote-service" ] && /usr/bin/codesign --force --sign - -i com.ldq.remote.service "$STAGE_APP/Contents/MacOS/ldq-remote-service" >/dev/null 2>&1 || true
-    for helper_name_id in "ldq-remote-streamer:com.ldq.remote.streamer" "ldq-remote-viewer:com.ldq.remote.viewer"; do
-      h_name="${helper_name_id%%:*}"
-      h_id="${helper_name_id##*:}"
-      for h_dir in "$STAGE_APP/Contents/Helpers" "$STAGE_APP/Contents/MacOS"; do
-        if [ -f "$h_dir/$h_name" ]; then
-          /usr/bin/codesign --force --sign - -i "$h_id" "$h_dir/$h_name" >/dev/null 2>&1 || true
-        fi
-      done
-    done
-    /usr/bin/codesign --force --sign - "$STAGE_APP" >/dev/null 2>&1 || true
+  if ! /usr/bin/codesign --verify --deep --strict "$STAGE_APP"; then
+    echo "ERROR: update signature verification failed; existing application preserved"
+    exit 1
   fi
 elif [ -z "$FOUND_PKG" ] || [ ! -f "$FOUND_PKG" ]; then
   echo "ERROR: no .app bundle or .pkg found inside update package"
   exit 1
 fi
+
+# Confirm the worker uid and wait for the GUI to acknowledge staging success.
+if [ -f "$ABORT_FILE" ]; then echo "ERROR: update handoff cancelled"; exit 1; fi
+/usr/bin/id -u > "$READY_FILE.tmp"
+/bin/chmod 644 "$READY_FILE.tmp"
+/bin/mv "$READY_FILE.tmp" "$READY_FILE"
+for handoff_idx in $(/usr/bin/seq 1 300); do
+  [ -f "$ACK_FILE" ] && break
+  if [ -f "$ABORT_FILE" ]; then echo "ERROR: update handoff cancelled"; exit 1; fi
+  /bin/sleep 0.1
+done
+if [ ! -f "$ACK_FILE" ]; then echo "ERROR: update handoff not acknowledged"; exit 1; fi
 
 # 2) Notify active remote clients cleanly before stopping the host daemon.
 if [ "$WAS_RUNNING" = "1" ] && [ -n "$OLD_SVC_BIN" ]; then
@@ -266,6 +277,7 @@ if [ -n "$CONSOLE_UID" ]; then
   /bin/launchctl bootout "gui/$CONSOLE_UID/com.ldq.remote.desktop" >/dev/null 2>&1 || true
 fi
 if [ "$(/usr/bin/id -u)" -eq 0 ]; then
+  /bin/launchctl bootout "loginwindow/com.ldq.remote.loginagent" >/dev/null 2>&1 || true
   /bin/launchctl bootout "loginwindow/com.ldq.remote.agent" >/dev/null 2>&1 || true
   /bin/launchctl bootout "system/com.ldq.remote.agent" >/dev/null 2>&1 || true
   /bin/launchctl bootout "system/com.ldq.remote.service" >/dev/null 2>&1 || true
@@ -317,9 +329,9 @@ if [ -n "$FOUND_PKG" ] && [ -f "$FOUND_PKG" ]; then
     echo "ERROR: pkg installer failed for $FOUND_PKG"
     exit 1
   fi
-  if [ ! -d "$FINAL_APP" ] && [ -d "/Applications/BB远控.app" ]; then
-    FINAL_APP="/Applications/BB远控.app"
-  fi
+  # The PKG has a fixed installation destination, regardless of the old app's location.
+  FINAL_APP="/Applications/BB远控.app"
+  if [ ! -d "$FINAL_APP" ]; then echo "ERROR: installed application missing"; exit 1; fi
 else
   if [ -z "$TARGET_APP" ]; then
     TARGET_APP="/Applications/BB远控.app"

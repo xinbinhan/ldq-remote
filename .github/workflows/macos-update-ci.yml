@@ -1,0 +1,25 @@
+name: Mac update handoff verification
+on:
+  push:
+    branches: [codex/mac-self-update]
+    paths: ['tools/ldq-remote/**', '.github/workflows/macos-update-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-update-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  update-handoff:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/ldq-remote/go.mod
+          cache-dependency-path: tools/ldq-remote/go.sum
+      - name: Verify macOS 26 root worker, acknowledgement, cleanup and script syntax
+        working-directory: tools/ldq-remote
+        env:
+          CGO_ENABLED: '1'
+        run: go test -count=1 -v -run 'TestUpdateHandoff|TestMacOSRootUpdateWorkerLaunchAndCleanup|TestInstalledMacUpdatePrefersOfficialPKG|TestDarwinSelfUpdatePlanAndScriptGeneration|TestDarwinGeneratedUpdateScriptsParse' .

@@ -383,6 +383,16 @@ func TestSelectManifestTargetAndAssetForDarwin(t *testing.T) {
 	}
 }
 
+func TestInstalledMacUpdatePrefersOfficialPKG(t *testing.T) {
+	target := WindowsManifestTarget{Setup: &UpdateAsset{Name: "BB.pkg", URL: "https://example.invalid/BB.pkg"}, DMG: &UpdateAsset{Name: "BB.dmg", URL: "https://example.invalid/BB.dmg"}}
+	if got := selectPlatformUpdateAsset(target, "darwin", "installer"); got != target.Setup {
+		t.Fatal("installed Mac should use PKG")
+	}
+	if got := selectPlatformUpdateAsset(target, "darwin", "portable"); got != target.DMG {
+		t.Fatal("portable selection changed")
+	}
+}
+
 func TestDarwinSelfUpdatePlanAndScriptGeneration(t *testing.T) {
 	if got := classifyDarwinUpdatePackage("/tmp/ldq-remote-v0.2.0-darwin-arm64.dmg"); got != "dmg" {
 		t.Fatalf("classify .dmg = %q", got)
