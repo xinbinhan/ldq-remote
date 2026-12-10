@@ -59,16 +59,23 @@ class ComputerKeyboardPanelTest {
         }
       }
     }
-    rule.onNodeWithText("F12").assertIsDisplayed()
+    if (width >= 600) rule.onNodeWithText("F12").assertIsDisplayed()
+    else rule.onNodeWithText("Esc").assertIsDisplayed()
     rule.onNodeWithText("Space").assertIsDisplayed()
     rule.onNodeWithText("→").assertIsDisplayed()
     save("$name-main")
+    if (width < 600) {
+      rule.onNodeWithText("功能符号").performClick()
+      rule.onNodeWithText("F12").assertIsDisplayed()
+      save("$name-functions")
+      rule.onNodeWithText("主键盘").performClick()
+    }
     rule.onNodeWithText(if (mac) "Cmd" else "Ctrl").performClick()
     rule.onNodeWithText("c").performTouchInput { click() }
     rule.runOnIdle {
       assertEquals(listOf((if (mac) 0x5B else 0x1D) to true, 0x2E to true, 0x2E to false, (if (mac) 0x5B else 0x1D) to false), sent)
     }
-    rule.onNodeWithText("导航·小键盘").performClick()
+    rule.onNodeWithText(if (width < 600) "导航数字" else "导航·小键盘").performClick()
     rule.onNodeWithText("Home").assertIsDisplayed()
     rule.onNodeWithText("Num").assertIsDisplayed()
     save("$name-navigation")
