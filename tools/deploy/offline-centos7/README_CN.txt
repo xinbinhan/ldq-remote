@@ -21,6 +21,23 @@ BB远控 / Beyond Bridge — CentOS 7.x 离线一键安装包
 一键安装（root 终端）
    bash install.sh
 
+更简单的单文件方式（推荐，适合你的 lrzsz 上传环境）
+- bb-relay-centos7-offline-v0.2.12-install.sh 是包含完整程序的纯 ASCII 文本离线包。
+- 上传这个 .sh 文件，不需要另外上传程序或下载任何东西。
+- 可先上传同名 .sha256 文件并执行：
+  sha256sum -c bb-relay-centos7-offline-v0.2.12-install.sh.sha256
+- 校验后执行：
+  bash bb-relay-centos7-offline-v0.2.12-install.sh
+- 仅验证包内所有文件、不修改服务：
+  bash bb-relay-centos7-offline-v0.2.12-install.sh --verify
+- 仅检查系统环境、不安装：
+  bash bb-relay-centos7-offline-v0.2.12-install.sh --check
+- 卸载但保留密钥：
+  bash bb-relay-centos7-offline-v0.2.12-install.sh --uninstall
+- 卸载并删除密钥：
+  bash bb-relay-centos7-offline-v0.2.12-install.sh --uninstall --purge
+- 单文件脚本会在 root 私有临时目录中解码并强制校验离线包，然后运行对应脚本，结束后清理临时目录。
+
 可选：只检查环境和程序校验，不安装
    bash install.sh --check
 
