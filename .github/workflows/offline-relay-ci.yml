@@ -1,0 +1,29 @@
+name: CentOS 7 offline installer verification
+on:
+  push:
+    branches: ['codex/offline-centos7-installer']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: offline-relay-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check syntax and isolated installation transactions
+        run: |
+          bash -n tools/deploy/offline-centos7/install.sh
+          bash -n tools/deploy/offline-centos7/uninstall.sh
+          sudo bash tools/deploy/offline-centos7/test.sh
+      - name: Retrieve and verify the fixed payload for compatibility checks
+        run: |
+          cd tools/deploy/offline-centos7
+          curl -fL --retry 3 https://github.com/xinbinhan/ldq-remote/releases/download/v0.2.12/ldq-remote-relay-v0.2.12-linux-amd64 -o ldq-remote-relay
+          printf '%s\n' '34796435e729a3f77457684ccd5d4a8b3f3367b51edf4845025e592dee78a339  ldq-remote-relay' | sha256sum -c -
+          chmod 0755 ldq-remote-relay
+      - name: Check real CentOS 7 userspace, Bash 4.2 and executable compatibility
+        run: |
+          docker run --rm --network none -v "$PWD:/repo:ro" quay.io/centos/centos@sha256:e4ca2ed0202e76be184e75fb26d14bf974193579039d5573fb2348664deef76e /bin/bash -c 'set -e; cat /etc/centos-release; bash --version | head -n 1; /repo/tools/deploy/offline-centos7/ldq-remote-relay version; bash -n /repo/tools/deploy/offline-centos7/uninstall.sh; bash /repo/tools/deploy/offline-centos7/test.sh'
