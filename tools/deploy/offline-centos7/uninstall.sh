@@ -19,7 +19,9 @@ for path in /usr/local/bin/bb-relay /etc/systemd/system/bb-relay.service /etc/bb
 done
 exec 9>/run/bb-relay-install.lock
 flock -n 9 || { printf '另一个安装或卸载任务正在执行\n' >&2; exit 1; }
-if systemctl is-active --quiet bb-relay.service; then systemctl stop bb-relay.service; fi
+if [[ -f /etc/systemd/system/bb-relay.service ]] || systemctl is-active --quiet bb-relay.service; then
+  systemctl stop bb-relay.service
+fi
 systemctl disable bb-relay.service >/dev/null 2>&1 || true
 rm -f -- /etc/systemd/system/bb-relay.service /usr/local/bin/bb-relay
 systemctl daemon-reload

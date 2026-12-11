@@ -78,7 +78,7 @@ select_firewall_zone() {
 preflight() {
   [[ $(id -u) == 0 ]] || die "请用 root 运行：sudo bash install.sh"
   local cmd ID="" VERSION_ID=""
-  for cmd in uname stat sha256sum install getent groupadd useradd systemctl od tr awk grep sed mktemp flock cp mv chmod chown sleep rm dirname; do
+  for cmd in uname stat sha256sum install getent groupadd useradd systemctl od tr awk grep sed mktemp flock cp mv chmod chown sleep rm dirname cat; do
     command -v "$cmd" >/dev/null || die "缺少系统命令：$cmd；本安装包不会联网安装依赖"
   done
   [[ -r "$OS_FILE" ]] || die '无法读取系统信息'
@@ -190,7 +190,9 @@ cleanup() {
     command -v restorecon >/dev/null && restorecon "$BIN" "$ENV_FILE" "$UNIT" >/dev/null 2>&1
     systemctl daemon-reload
     if [[ "$WAS_ENABLED" == 1 ]]; then systemctl enable "$SERVICE" >/dev/null 2>&1; else systemctl disable "$SERVICE" >/dev/null 2>&1; fi
-    [[ "$WAS_ACTIVE" != 1 ]] || systemctl start "$SERVICE"
+    if [[ "$WAS_ACTIVE" == 1 ]] && ! systemctl start "$SERVICE"; then
+      say '原服务未能重新启动，请检查 journalctl -u bb-relay。' >&2
+    fi
     for port in $FW_RUNTIME; do firewall-cmd --zone="$ZONE" --remove-port="$port" >/dev/null 2>&1; done
     for port in $FW_PERMANENT; do firewall-cmd --permanent --zone="$ZONE" --remove-port="$port" >/dev/null 2>&1; done
   fi

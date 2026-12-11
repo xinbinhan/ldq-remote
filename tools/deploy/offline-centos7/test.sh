@@ -156,4 +156,21 @@ echo 'PASS: only required UDP ports added to runtime and permanent rules, withou
   expect_failure ensure_account
 )
 echo 'PASS: unsafe existing service identity rejected'
+
+# Exercise the uninstall script against fixture paths, never the runner's real system.
+sed -e "s@/usr/local/bin/bb-relay@$BIN@g" \
+    -e "s@/etc/systemd/system/bb-relay.service@$UNIT@g" \
+    -e "s@/etc/bb-relay@$CONFIG_DIR@g" \
+    -e "s@/run/bb-relay-install.lock@$RUNTIME/bb-relay-install.lock@g" \
+    "$SCRIPT_DIR/uninstall.sh" > "$TEST_ROOT/uninstall-fixture.sh"
+export -f systemctl
+export TRACE STATE_ACTIVE STATE_ENABLED FAIL_START
+bash "$TEST_ROOT/uninstall-fixture.sh" > "$TEST_ROOT/uninstall.log"
+[[ ! -e "$BIN" && ! -e "$UNIT" && ! -e "$STATE_ACTIVE" && -f "$ENV_FILE" ]]
+[[ $(sed -n 's/^BB_RELAY_TOKEN=//p' "$ENV_FILE") == "$token" ]]
+(run_install) > "$TEST_ROOT/after-uninstall.log" 2>&1
+[[ $(sed -n 's/^BB_RELAY_TOKEN=//p' "$ENV_FILE") == "$token" ]]
+bash "$TEST_ROOT/uninstall-fixture.sh" --purge > "$TEST_ROOT/purge.log"
+[[ ! -e "$BIN" && ! -e "$UNIT" && ! -e "$ENV_FILE" ]]
+echo 'PASS: uninstall preserves key, reinstall reuses it, explicit purge removes it'
 echo 'All offline installer fixture tests passed.'
