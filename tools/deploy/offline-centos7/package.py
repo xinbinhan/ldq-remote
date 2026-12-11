@@ -89,7 +89,7 @@ __BB_OFFLINE_PAYLOAD__
     standalone = bootstrap + base64.encodebytes(payload)
     assert standalone.isascii()
     args.out.mkdir(parents=True, exist_ok=True)
-    outputs = {f"{NAME}.tar.gz": payload, f"{NAME}-install.sh": standalone}
+    outputs = {f"{NAME}.tar.gz": payload, f"{NAME}.tar.gz.b64": base64.encodebytes(payload), f"{NAME}-install.sh": standalone}
     for name, data in outputs.items():
         (args.out / name).write_bytes(data)
         (args.out / f"{name}.sha256").write_text(f"{digest(data)}  {name}\n", encoding="ascii")
