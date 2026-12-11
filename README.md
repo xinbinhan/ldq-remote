@@ -8,9 +8,9 @@
 
 **P2P 跨平台远程桌面 · 支持串流 / RDP · 支持自建中继**
 
-[![GitHub Release](https://img.shields.io/github/v/release/xinbinhan/ldq-remote?include_prereleases&style=flat-square)](https://github.com/xinbinhan/ldq-remote/releases)
+[![正式版下载](https://img.shields.io/badge/Download-最新正式版-blue?style=flat-square)](https://github.com/xinbinhan/ldq-remote/releases/tag/stable-downloads)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](./LICENSE)
-[![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Android%20%7C%20Linux%20Relay-black?style=flat-square)](#-下载与部署)
+[![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Android%20%7C%20Linux%20Relay-black?style=flat-square)](#最新正式版按设备下载)
 
 </div>
 
@@ -20,52 +20,32 @@
 
 ---
 
+<!-- BEGIN RELEASE CATALOG -->
+### 最新正式版：按设备下载
+
+各平台独立更新，版本号不必相同。下表只列已发布的正式安装包，不包含测试版。
+
+| 平台 | 推荐版本 | 下载与版本说明 |
+| --- | --- | --- |
+| Android 手机 | **v0.2.20** | [ARM64 APK](https://github.com/xinbinhan/ldq-remote/releases/download/android-v0.2.20/beyond-bridge-v0.2.20-android-arm64.apk) · [版本说明 / 对应源码](https://github.com/xinbinhan/ldq-remote/releases/tag/android-v0.2.20) |
+| Mac | **v0.2.18** | [Apple 芯片 PKG](https://github.com/xinbinhan/ldq-remote/releases/download/darwin-v0.2.18/beyond-bridge-v0.2.18-darwin-arm64.pkg) · [Intel PKG](https://github.com/xinbinhan/ldq-remote/releases/download/darwin-v0.2.18/beyond-bridge-v0.2.18-darwin-amd64.pkg) · [版本说明 / 对应源码](https://github.com/xinbinhan/ldq-remote/releases/tag/darwin-v0.2.18) |
+| Windows | **v0.2.12** | [x64 安装包](https://github.com/xinbinhan/ldq-remote/releases/download/v0.2.12/beyond-bridge-v0.2.12-windows-amd64-setup.exe) · [ARM64 安装包](https://github.com/xinbinhan/ldq-remote/releases/download/v0.2.12/beyond-bridge-v0.2.12-windows-arm64-setup.exe) · [版本说明 / 对应源码](https://github.com/xinbinhan/ldq-remote/releases/tag/v0.2.12) |
+| Linux P2P / 中继 | **v0.2.12** | [x86_64 程序](https://github.com/xinbinhan/ldq-remote/releases/download/v0.2.12/ldq-remote-relay-v0.2.12-linux-amd64) · [ARM64 程序](https://github.com/xinbinhan/ldq-remote/releases/download/v0.2.12/ldq-remote-relay-v0.2.12-linux-arm64) · [版本说明 / 对应源码](https://github.com/xinbinhan/ldq-remote/releases/tag/v0.2.12) |
+
+**最新稳定源码只看 [`main`](https://github.com/xinbinhan/ldq-remote/tree/main)**；安装包的精确源码请打开相应版本说明，选择该 Release 的标签。`VERSION` 是构建默认值，不代表所有平台的当前版本。
+
+**CentOS 7.x x86_64 离线一键安装**：见[安装指南](https://github.com/xinbinhan/ldq-remote/blob/main/docs/INSTALL_RELAY_CENTOS7.md)。它与客户端独立发布，勿把普通 `install.sh` 源码当作包含程序的离线包。
+
+[统一下载入口](https://github.com/xinbinhan/ldq-remote/releases/tag/stable-downloads) · [全部历史 / 测试版本](https://github.com/xinbinhan/ldq-remote/releases) · [分支与发布约定](https://github.com/xinbinhan/ldq-remote/blob/main/docs/RELEASES.md)
+<!-- END RELEASE CATALOG -->
+
 ### 快速上手
 
-1. **下载安装**：前往 **[GitHub Releases](https://github.com/xinbinhan/ldq-remote/releases)** 下载对应安装包。
-2. **Windows 被控端**：打开BB远控设置界面，设置或随机生成房间密钥，添加自建中转服务器地址与密钥（或点击同步免费 P2P 节点），并勾选挂载到「本机被控」，仅局域网连接可以不用配置中转节点。保存应用使服务运行生效。
-3. **macOS 被控端**：除了 **Windows 被控端** 需要执行的步骤外，还需要授予 **录屏与系统录音**、**辅助功能** 两项系统权限。
-4. **控制端（安卓/Windows/macOS）**：Windows 被控端点击「+ 添加配对设备」，在 Android 端或另一台 Windows 端选择「+ 配对电脑」，扫描二维码即可自动完成所有配置，配对码方式公网配对需要选择被控端挂载的中转节点，局域网配对无需选择中转节点。
-5. **自建中转服务端（可选）**：
-
-**国外服务器**：
-```sh
-curl -fsSL https://raw.githubusercontent.com/LDQONJ/ldq-remote/main/tools/deploy/install-relay.sh | sudo sh
-```
-**国内服务器**：
-```sh
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/LDQONJ/ldq-remote/main/tools/deploy/install-relay.sh | sudo sh -s -- --mirror https://ghfast.top/
-```
-
-<details>
-<summary>中转端常用命令</summary>
-
-- **查看已安装版本、密钥与运行状态**：
-  ```sh
-  sudo ldq-relay status
-  ```
-- **修改服务参数**（修改后会自动重启服务）：
-  ```sh
-  # 修改端口与密钥
-  sudo ldq-relay config --port 34880 --token "你的密钥"
-
-  # 1C1G 小内存仅启用 P2P 打洞并调整容量参数
-  sudo ldq-relay config --p2p-only --max-rooms 4096 --max-replay-cache 262144
-  ```
-- **启停服务 / 查看日志 / 在线升级 / 卸载**：
-  ```sh
-  sudo ldq-relay restart           # 支持 start / stop / restart
-  sudo ldq-relay logs              # 实时跟踪运行日志
-  sudo ldq-relay upgrade           # 从 GitHub 在线升级（保留密钥与配置，默认沿用已保存 --mirror）
-  sudo ldq-relay uninstall --purge # 卸载服务（加 --purge 连同 /etc/ldq-remote-relay 配置与日志移除）
-  ```
-- **防火墙注意**：如部署在云服务器，请在云控制台安全组放行对应 **UDP 端口（默认 `34880/udp` 以及 `34881/udp`）**。
-- **安装时即指定参数**（适合自动化初始化）：
-  ```sh
-  curl -fsSL https://raw.githubusercontent.com/LDQONJ/ldq-remote/main/tools/deploy/install-relay.sh | sudo sh -s -- --port 34880 --token "你的密钥" -y
-  ```
-
-</details>
+1. **下载安装**：按上表选择自己的平台。Mac 推荐 PKG；手机使用 ARM64 APK。历史综合版中也有旧平台安装包，请勿只按 Release 日期选择。
+2. **Windows 被控端**：在设置中配置房间密钥，添加自建节点并勾选挂载到“本机被控”，保存应用。仅局域网连接可不配置中转节点。
+3. **Mac 被控端**：完成节点配置，并授予录屏、辅助功能等所需系统权限。
+4. **控制端配对**：被控端点击“添加配对设备”，控制端选择“配对电脑”扫描二维码。公网配对时两端应选择同一节点。
+5. **自建节点**：CentOS 7 参考[离线一键安装指南](./docs/INSTALL_RELAY_CENTOS7.md)，同时提供 P2P 打洞及中继；无需让服务器访问 GitHub。
 
 ---
 

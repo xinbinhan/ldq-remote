@@ -1,7 +1,8 @@
 name: CentOS 7 offline installer verification
 on:
   push:
-    branches: ['codex/offline-centos7-installer']
+    branches: ['main', 'codex/offline-centos7-installer']
+    paths: ['tools/deploy/offline-centos7/**', '.github/workflows/offline-relay-ci.yml']
   workflow_dispatch:
 permissions:
   contents: read

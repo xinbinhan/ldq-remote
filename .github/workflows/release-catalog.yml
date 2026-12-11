@@ -1,0 +1,31 @@
+name: 刷新正式版下载入口
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+concurrency:
+  group: release-catalog
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || (github.event.release.tag_name != 'stable-downloads' && github.event.release.tag_name != 'latest-manifest')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Refresh published download links
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/release-catalog.py --publish-index
+      - name: Save catalog to stable branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs: refresh recommended downloads'
+            git push origin HEAD:main
+          fi

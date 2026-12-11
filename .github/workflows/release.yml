@@ -2,8 +2,6 @@ name: Release Build & Publish
 
 on:
   push:
-    branches:
-      - 'codex/fix-first-service-start'
     tags:
       - 'v[0-9]*.[0-9]*.[0-9]*'
       - 'windows-v[0-9]*.[0-9]*.[0-9]*'
@@ -698,3 +696,26 @@ jobs:
               --notes "Automated multi-platform update manifest index maintained by CI."
           fi
           gh release upload latest-manifest "manifest-out/${MANIFEST_NAME}" -R "$REPO" --clobber
+
+      # Releases created by GITHUB_TOKEN do not trigger the release event workflow.
+      - name: Checkout stable download catalog
+        if: needs.prepare.outputs.should_publish == 'true' && needs.prepare.outputs.prerelease != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: stable-catalog
+
+      - name: Refresh recommended downloads after formal release
+        if: needs.prepare.outputs.should_publish == 'true' && needs.prepare.outputs.prerelease != 'true'
+        working-directory: stable-catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/ci/release-catalog.py --publish-index
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs: refresh recommended downloads'
+            git push origin HEAD:main
+          fi
